@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a3191f">
+<link rel="icon" href="icono-192.png">
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<meta charset="UTF-8">
+<title>Registro de pesos</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #eef1f4;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #5d6875;
+    --line: #d7dde4;
+    --brand: #a3191f;
+    --accent: #1f5fa0;
+    --accent-soft: #e6eff9;
+    --ok: #1e7a3c;
+    --ok-soft: #e4f3e8;
+    --bad: #b42318;
+    --bad-soft: #fdebe9;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Roboto, 'Segoe UI', Arial, sans-serif; font-size: 17px; }
+
+  /* Encabezado */
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .volver { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
+  .logo { font-style: italic; font-weight: 800; background: #fff; color: var(--brand); border-radius: 999px; padding: 3px 14px; font-size: 20px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; min-width: 220px; font-weight: 600; }
+  .codigo { font-size: 14px; opacity: .9; white-space: nowrap; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 18px; margin: 0 0 14px; }
+  .nota { font-size: 14px; color: var(--muted); margin: -6px 0 12px; line-height: 1.45; }
+
+  /* Rejillas */
+  .grid { display: grid; gap: 12px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .mt { margin-top: 12px; }
+
+  /* Campos */
+  label.f, .lbl { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .lbl { margin-bottom: 6px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: #fff; border: 1.5px solid #c3cbd4; border-radius: 10px; padding: 10px 12px; min-height: 50px; width: 100%; }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input[readonly] { background: #f2f4f6; color: var(--muted); }
+  input.grande { font-size: 24px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+  .invalid { border-color: var(--bad) !important; background: var(--bad-soft); }
+  input.fuera { border-color: var(--bad) !important; background: var(--bad-soft); color: var(--bad); }
+
+  /* Botones de opción */
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; border-radius: 12px; }
+  .seg button { flex: 1; min-height: 54px; border-radius: 12px; border: 1.5px solid #c3cbd4; background: #fff; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; padding: 6px 10px; }
+  .seg button small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+  .seg button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .seg button.on.si { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+  .seg button.on.no { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+  .seg.invalid { outline: 2px solid var(--bad); outline-offset: 3px; background: transparent; }
+  .rango { margin-top: 10px; font-size: 14px; color: var(--accent); }
+
+  /* Tarjetas de renglón (tarimas, muestras…) */
+  .tarima { border: 1.5px solid var(--line); border-left: 6px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fbfcfd; }
+  .tarima.alerta, .tarima.rechazo { border-left-color: var(--bad); }
+  .tarima.aceptada { border-left-color: var(--ok); }
+  .t-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
+  .t-head b { font-size: 17px; }
+  .temp { display: flex; gap: 6px; }
+  .temp input { flex: 1; }
+  .pm { min-width: 52px; border-radius: 10px; border: 1.5px solid #c3cbd4; background: #fff; font: inherit; font-size: 20px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .resultado { min-height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; letter-spacing: .5px; background: #f2f4f6; color: var(--muted); }
+  .resultado.ok { background: var(--ok-soft); color: var(--ok); }
+  .resultado.bad { background: var(--bad-soft); color: var(--bad); }
+
+  /* Botones */
+  .btn { min-height: 52px; border-radius: 12px; border: none; font: inherit; font-weight: 700; cursor: pointer; padding: 0 18px; }
+  .btn.add { width: 100%; background: #fff; border: 1.5px dashed var(--accent); color: var(--accent); }
+  .btn.cam { width: 100%; background: var(--accent); color: #fff; }
+  .btn.cam:disabled, .btn.add:disabled { opacity: .5; cursor: default; }
+  .btn.del { min-height: 42px; background: #fff; color: var(--bad); border: 1px solid #f0c4bf; font-weight: 600; font-size: 15px; padding: 0 12px; }
+  .btn.main { width: 100%; min-height: 62px; font-size: 19px; background: var(--ok); color: #fff; }
+  .btn.main:disabled { background: #8f9a94; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--muted); font-weight: 600; font-size: 15px; margin-top: 8px; width: 100%; }
+
+  /* Resumen y mensajes */
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .resumen div { background: #f2f4f6; border-radius: 12px; padding: 10px; text-align: center; }
+  .resumen b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .resumen span { font-size: 13px; color: var(--muted); }
+  .resumen .malo { background: var(--bad-soft); color: var(--bad); }
+  .resumen .malo span { color: var(--bad); }
+  .msg { margin-top: 12px; padding: 12px 14px; border-radius: 12px; display: none; line-height: 1.5; }
+  .msg.ok { display: block; background: var(--ok-soft); color: var(--ok); }
+  .msg.err { display: block; background: var(--bad-soft); color: var(--bad); }
+  .msg a { color: inherit; font-weight: 700; }
+  .msg button { margin-top: 8px; min-height: 46px; border-radius: 10px; border: none; background: var(--bad); color: #fff; font: inherit; font-weight: 700; padding: 0 16px; cursor: pointer; }
+
+  /* Evidencias */
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .fotos:empty { display: none; }
+  .foto { border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: #fbfcfd; }
+  .foto img { width: 100%; height: 150px; object-fit: cover; display: block; background: #e9edf1; }
+  .foto .pie { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .foto .pie div { display: flex; align-items: center; justify-content: space-between; }
+  .foto input { min-height: 44px; font-size: 15px; }
+  .botones-foto { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Lista de registros */
+  .dia { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .dia label { flex: 0 1 260px; }
+  .dia .btn, .lista .btn { min-height: 50px; display: inline-flex; align-items: center; text-decoration: none; background: var(--accent-soft); color: var(--accent); font-size: 15px; }
+  .lista .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .lista .item:last-child { border-bottom: none; }
+  .lista .txt { flex: 1; min-width: 220px; }
+  .lista small { display: block; color: var(--muted); margin-top: 2px; }
+  .lista small.alerta { color: var(--bad); }
+  .vacio { color: var(--muted); font-size: 15px; }
+
+  /* Menú de inicio */
+  .formatos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .formato { display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--brand); border-radius: 14px; padding: 18px; color: var(--ink); text-decoration: none; min-height: 96px; }
+  .formato:active { background: #f6f7f9; }
+  .formato .ico { font-size: 34px; }
+  .formato b { display: block; font-size: 18px; }
+  .formato small { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; }
+  .formato .cod { font-size: 13px; font-weight: 700; color: var(--brand); letter-spacing: .3px; }
+
+  @media (max-width: 900px) { .g4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .g3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .g4, .g3, .g2, .botones-foto { grid-template-columns: 1fr; } }
+</style>
+
+<style>
+  :root {
+    --c-toyo1: #1e88e5; --c-toyo2: #8e24aa; --c-cerrado: #ef6c00; --c-manual: #2e7d32; --c-monitor: #455a64;
+    /* Colores fijos de las series (separables incluso con daltonismo) */
+    --serie-solido: #1baf7a; --serie-liquido: #eb6834; --serie-total: #2a78d6; --serie-drenada: #78909c;
+  }
+  /* Pestañas de área */
+  .tabs { position: sticky; top: 52px; z-index: 4; background: var(--bg); display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px 10px; max-width: 1180px; margin: 0 auto; }
+  .tab { min-height: 48px; padding: 0 18px; border-radius: 999px; border: none; background: #dfe4e9; color: #37474f; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .tab.on { color: #fff; background: var(--c); }
+  .area { display: none; }
+  .area.on { display: block; }
+  .card h2 { display: flex; align-items: center; gap: 10px; }
+  .franja { width: 6px; height: 24px; border-radius: 4px; background: var(--c); }
+  .card h2 small { font-weight: 500; color: var(--muted); font-size: 14px; }
+
+  .aviso-tipo { padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; margin: 4px 0 6px; }
+  .aviso-tipo.simple { background: #e3f2fd; color: #1565c0; }
+  .aviso-tipo.compuesto { background: #fce4ec; color: #ad1457; }
+  .sub-bloque { margin: 16px 0 2px; font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .3px; text-transform: uppercase; }
+  .muestreos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; margin-top: 12px; }
+  .muestreos.triple { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .m-box { position: relative; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px 10px 10px; background: #fbfcfd; display: flex; flex-direction: column; gap: 6px; }
+  .m-num { position: absolute; top: -11px; left: -6px; width: 24px; height: 24px; border-radius: 999px; background: var(--c); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .m-box label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; display: flex; flex-direction: column; gap: 3px; }
+  .m-box input { min-height: 48px; font-size: 20px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+
+  /* Monitor */
+  .subtabs { display: flex; gap: 22px; border-bottom: 2px solid var(--line); margin: 4px 0 18px; }
+  .subtab { padding: 10px 2px; background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; font: inherit; font-weight: 700; color: #90a4ae; cursor: pointer; }
+  .subtab.on { color: var(--c-monitor); border-bottom-color: var(--c-monitor); }
+  .sub { display: none; }
+  .sub.on { display: block; }
+  .monitor-grid { display: flex; flex-wrap: wrap; gap: 16px; }
+  .monitor-card { flex: 1 1 250px; min-width: 240px; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: #fff; }
+  .monitor-titulo { font-weight: 800; color: #37474f; font-size: 15px; }
+  .monitor-producto { font-size: 13px; color: #78909c; margin: 6px 0 12px; }
+  .monitor-producto b { color: #455a64; }
+  .monitor-valor { font-size: 34px; font-weight: 800; line-height: 1; margin-top: 8px; }
+  .monitor-sub { font-size: 12px; color: #90a4ae; margin: 3px 0 10px; }
+  .tres-promedios { display: flex; gap: 14px; margin-top: 8px; }
+  .tres-promedios > div { font-size: 12px; color: #78909c; flex: 1; }
+  .tres-promedios b { display: block; font-size: 19px; color: #37474f; margin-top: 2px; }
+  .punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .leyenda { display: flex; gap: 14px; margin: 10px 0 4px; font-size: 12px; color: #546e7a; flex-wrap: wrap; }
+  .leyenda i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+  .barras-wrap, .grupo-wrap { display: flex; align-items: flex-end; height: 90px; padding-top: 6px; border-bottom: 2px solid #eceff1; }
+  .barras-wrap { gap: 3px; }
+  .grupo-wrap { gap: 6px; }
+  .grupo { flex: 1; display: flex; align-items: flex-end; gap: 2px; min-width: 18px; height: 100%; }
+  .barra { flex: 1; min-width: 4px; border-radius: 3px 3px 0 0; }
+  .barra-vacia { background: #eceff1 !important; }
+  .barras-pie { display: flex; justify-content: space-between; font-size: 11px; color: #b0bec5; margin-top: 4px; }
+  .barras-vacio { color: #b0bec5; font-size: 13px; padding: 24px 0; text-align: center; }
+  .monitor-vueltas { font-size: 12px; color: #90a4ae; margin-top: 3px; }
+  .monitor-productos { font-size: 12px; color: #78909c; margin-top: 8px; line-height: 1.6; }
+  .monitor-productos span { display: inline-block; background: #eceff1; border-radius: 6px; padding: 2px 8px; margin: 2px 3px 0 0; font-weight: 600; }
+  .btn.sec { background: var(--accent-soft); color: var(--accent); margin-top: 16px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="volver" href="./index.html" target="_top">← Formatos</a>
+  <h1>Registro de pesos</h1>
+  <span class="codigo">Captura por vuelta</span>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button type="button" class="tab on" data-tab="toyo1" style="--c:var(--c-toyo1)">TOYO 1</button>
+  <button type="button" class="tab" data-tab="toyo2" style="--c:var(--c-toyo2)">TOYO 2</button>
+  <button type="button" class="tab" data-tab="cerrado" style="--c:var(--c-cerrado)">Línea de Cerrado</button>
+  <button type="button" class="tab" data-tab="manual" style="--c:var(--c-manual)">Línea Manual</button>
+  <button type="button" class="tab" data-tab="monitor" style="--c:var(--c-monitor)">Monitor</button>
+</nav>
+
+<main>
+  <section class="area on card" id="toyo1" style="--c:var(--c-toyo1)">
+    <h2><span class="franja"></span>Registro de pesos en TOYO 1 <small>(productos pouch)</small></h2>
+  </section>
+  <section class="area card" id="toyo2" style="--c:var(--c-toyo2)">
+    <h2><span class="franja"></span>Registro de pesos en TOYO 2 <small>(productos pouch)</small></h2>
+  </section>
+  <section class="area card" id="cerrado" style="--c:var(--c-cerrado)">
+    <h2><span class="franja"></span>Registro de Línea de Cerrado <small>(productos en lata)</small></h2>
+  </section>
+  <section class="area card" id="manual" style="--c:var(--c-manual)">
+    <h2><span class="franja"></span>Registro de pesos en Línea Manual</h2>
+  </section>
+
+  <section class="area card" id="monitor" style="--c:var(--c-monitor)">
+    <h2><span class="franja"></span>Monitoreo</h2>
+    <div class="subtabs">
+      <button type="button" class="subtab on" data-sub="dia">Del día</button>
+      <button type="button" class="subtab" data-sub="ultima">Última vuelta</button>
+    </div>
+    <div class="sub on" id="sub-dia"><div class="monitor-grid" id="monDia"></div></div>
+    <div class="sub" id="sub-ultima">
+      <p class="nota" style="margin-top:0">Cada barra es un muestreo de la última vuelta registrada en cada área. Toca una barra para ver su valor.</p>
+      <div class="monitor-grid" id="monUltima"></div>
+    </div>
+    <button type="button" class="btn sec" id="btnMonitor">Actualizar monitor</button>
+  </section>
+</main>
+
+<script>
+  // ================= GUARDADO SIN INTERNET (compartido) =================
+  // Independiente del resto: lo pueden incluir todas las páginas, incluso las que no usan ComunCliente.
+  function _uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function _esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function _llamar(fn, ...args) {
+    return new Promise((res, rej) => { google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); });
+  }
+
+  /** Igual que llamar, pero si el servidor no responde en `ms` lo toma como falla de red. */
+  function llamarConTiempo(fn, args, ms) {
+    if (!navigator.onLine) return Promise.reject(new Error('Sin conexión a internet'));
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('Tiempo de espera agotado: sin conexión estable')), ms || 45000);
+      _llamar(fn, ...(args || [])).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+    });
+  }
+
+  /** ¿El error fue por falta de internet (y no por un dato inválido)? */
+  function esErrorDeRed(err) {
+    const m = String((err && err.message) || err || '');
+    return !navigator.onLine || /network|red\b|http 0|connection|conexi|failed to fetch|tiempo de espera|timeout|sin conexi/i.test(m);
+  }
+
+
+  // ================= COLA SIN CONEXIÓN =================
+  // Si se va el internet al guardar, el registro (con sus fotos) se guarda en la tableta (IndexedDB)
+  // y se envía solo cuando regresa la conexión: al volver el internet, cada 30 s, o al abrir la app.
+  // El servidor no duplica registros: cada captura lleva su "clave" única y las fotos su número.
+  const Cola = {
+    _db: null,
+    procesando: false,
+
+    abrir() {
+      if (this._db) return Promise.resolve(this._db);
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('formatosCalidad', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('cola', { keyPath: 'k' });
+        req.onsuccess = () => { this._db = req.result; res(this._db); };
+        req.onerror = () => rej(req.error);
+      });
+    },
+    async _tx(modo, fn) {
+      const db = await this.abrir();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('cola', modo);
+        const st = tx.objectStore('cola');
+        const out = fn(st);
+        tx.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
+        tx.onerror = () => rej(tx.error);
+      });
+    },
+    async todos() {
+      const v = await this._tx('readonly', st => st.getAll());
+      return (v || []).sort((a, b) => a.creado - b.creado);
+    },
+    poner(it) { return this._tx('readwrite', st => st.put(it)); },
+    quitar(k) { return this._tx('readwrite', st => st.delete(k)); },
+
+    /** it = { formato, etiqueta, fn, args, fotos, subidas, id, pdfFn } */
+    async encolar(it) {
+      await this.poner(Object.assign({ k: _uid(), creado: Date.now(), fn: null, args: null, fotos: [], subidas: 0, id: null, pdfFn: null, error: '' }, it));
+      this.pintar();
+    },
+
+    async procesar() {
+      if (this.procesando || !navigator.onLine) return;
+      this.procesando = true;
+      let enviados = 0;
+      try {
+        for (const it of await this.todos()) {
+          if (it.error) continue;   // los que tuvieron error del servidor esperan a que alguien los revise
+          try {
+            if (it.fn && !it.id) {
+              const r = await llamarConTiempo(it.fn, it.args, 60000);
+              if (r && r.ok === false) { it.error = r.mensaje || 'El servidor rechazó el registro.'; await this.poner(it); continue; }
+              it.id = (r && (r.id || r.guardadoId)) || 'sin-id';
+              await this.poner(it);
+            }
+            while (it.id !== 'sin-id' && it.subidas < (it.fotos || []).length) {
+              const f = it.fotos[it.subidas];
+              const x = await llamarConTiempo('subirEvidencia', [it.formato, it.id, f.num, f.desc, f.data], 90000);
+              if (!x || !x.ok) throw new Error((x && x.mensaje) || 'No se pudo subir una foto.');
+              it.subidas++;
+              await this.poner(it);
+            }
+            if (it.pdfFn && it.id !== 'sin-id') {
+              try { await llamarConTiempo(it.pdfFn, [it.id], 120000); } catch (e) { if (esErrorDeRed(e)) throw e; }
+            }
+            await this.quitar(it.k);
+            enviados++;
+          } catch (err) {
+            if (esErrorDeRed(err)) break;          // se volvió a ir el internet: se intenta más tarde
+            it.error = err.message || String(err);  // error del servidor: queda marcado para revisarlo
+            await this.poner(it);
+          }
+        }
+      } finally {
+        this.procesando = false;
+        await this.pintar(enviados);
+      }
+    },
+
+    async pintar(enviados) {
+      let barra = document.getElementById('colaBarra');
+      if (!barra) {
+        barra = document.createElement('div');
+        barra.id = 'colaBarra';
+        barra.className = 'cola-barra';
+        document.body.appendChild(barra);
+        barra.addEventListener('click', e => {
+          if (e.target.id === 'colaEnviar') this.procesar();
+          const re = e.target.closest('[data-creint]');
+          if (re) {
+            this.todos().then(items => {
+              const it = items.find(x => x.k === re.dataset.creint);
+              if (it) { it.error = ''; this.poner(it).then(() => this.procesar()); }
+            });
+          }
+          const d = e.target.closest('[data-cdel]');
+          if (d) {
+            if (d.dataset.armed) { this.quitar(d.dataset.cdel).then(() => this.pintar()); }
+            else { d.dataset.armed = '1'; d.textContent = '¿Descartar?'; setTimeout(() => { if (d.isConnected) { delete d.dataset.armed; d.textContent = 'Descartar'; } }, 3000); }
+          }
+          if (e.target.id === 'colaVer') barra.classList.toggle('abierta');
+        });
+      }
+      let items = [];
+      try { items = await this.todos(); } catch (e) {}
+      document.body.style.paddingBottom = items.length ? '110px' : '';   // que la barra no tape el final de la página
+      if (!items.length) {
+        barra.innerHTML = enviados ? `✔ Se enviaron ${enviados} registro(s) que estaban guardados en la tableta.` : '';
+        barra.className = 'cola-barra' + (enviados ? ' ok' : '');
+        if (enviados) setTimeout(() => this.pintar(), 6000);
+        return;
+      }
+      const conError = items.filter(i => i.error).length;
+      barra.className = 'cola-barra' + (conError ? ' err' : '') + (barra.classList.contains('abierta') ? ' abierta' : '');
+      barra.innerHTML =
+        `<div class="cola-resumen"><span>📶 ${items.length} registro(s) guardado(s) en la tableta, pendiente(s) de enviar` +
+        `${navigator.onLine ? '' : ' · sin internet'}${conError ? ` · ${conError} con error` : ''}</span>` +
+        `<span><button type="button" id="colaVer">Detalle</button><button type="button" id="colaEnviar">${this.procesando ? 'Enviando…' : 'Enviar ahora'}</button></span></div>` +
+        `<div class="cola-detalle">${items.map(i => `<div class="cola-item"><span>${_esc(i.etiqueta || i.formato)}` +
+          `${(i.fotos || []).length ? ` · fotos ${i.subidas}/${i.fotos.length}` : ''}` +
+          `${i.error ? `<br><b>Error:</b> ${_esc(i.error)}` : ''}</span>` +
+          `${i.error ? `<span><button type="button" data-creint="${_esc(i.k)}">Reintentar</button><button type="button" data-cdel="${_esc(i.k)}">Descartar</button></span>` : ''}</div>`).join('')}</div>`;
+    },
+
+    init() {
+      if (!window.indexedDB) return;
+      const st = document.createElement('style');
+      st.textContent = `.cola-barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;background:#1b2430;color:#fff;border-radius:14px;padding:0;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+        .cola-barra:empty{display:none}.cola-barra.ok{background:#1e7a3c;padding:14px 16px}.cola-barra.err{background:#8a1c14}
+        .cola-resumen{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px}
+        .cola-barra button{font:inherit;font-weight:700;border:none;border-radius:10px;min-height:42px;padding:0 14px;margin-left:6px;cursor:pointer;background:#fff;color:#1b2430}
+        .cola-detalle{display:none;border-top:1px solid rgba(255,255,255,.2);padding:8px 14px 12px;max-height:40vh;overflow:auto}
+        .cola-barra.abierta .cola-detalle{display:block}.cola-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;font-size:14px}`;
+      document.head.appendChild(st);
+      window.addEventListener('online', () => this.procesar());
+      window.addEventListener('offline', () => this.pintar());
+      setInterval(() => this.procesar(), 30000);
+      this.pintar().then(() => this.procesar());
+    }
+  };
+
+  /**
+   * Guarda con respaldo: si hay internet, llama al servidor normalmente.
+   * Si no hay (o se cae a medio guardar), guarda el registro y sus fotos en la tableta y regresa { encolado: true }.
+   * opciones = { formato, etiqueta, fn, args, fotos, pdfFn }
+   */
+  async function guardarConRespaldo(o) {
+    try {
+      return { r: await llamarConTiempo(o.fn, o.args, 60000) };
+    } catch (err) {
+      if (!esErrorDeRed(err)) throw err;
+      await Cola.encolar({ formato: o.formato, etiqueta: o.etiqueta, fn: o.fn, args: o.args, fotos: o.fotos || [], pdfFn: o.pdfFn || null });
+      return { encolado: true };
+    }
+  }
+  const MSG_ENCOLADO = '📶 Sin internet: el registro quedó <b>guardado en la tableta</b> y se enviará solo cuando regrese la conexión. ' +
+    'Puedes seguir capturando. <b>No borres los datos del navegador</b>; si cierras la app, se envía la próxima vez que la abras con internet.';
+
+  Cola.init();
+</script>
+
+<script>
+  // ================= UTILIDADES =================
+  const $ = id => document.getElementById(id);
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function hoyISO() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+  function horaAhora() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function esNumero(v) { return String(v).trim() !== '' && isFinite(Number(v)); }
+
+  function mensaje(tipo, html) {
+    const el = $('msg');
+    el.className = 'msg ' + (tipo || '');
+    el.innerHTML = html || '';
+  }
+
+  /** Llama una función del servidor y devuelve una promesa. */
+  function llamar(fn, ...args) {
+    return new Promise((res, rej) => {
+      google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
+    });
+  }
+
+  /** Marca los botones de un grupo .seg según el valor elegido. */
+  function pintarSeg(cont, valor) {
+    cont.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === valor));
+  }
+
+  /** Botón que pide un segundo toque para confirmar (quitar, descartar…). */
+  function dosToques(btn, textoConfirmar, accion) {
+    if (btn.dataset.armed) {
+      delete btn.dataset.armed;
+      btn.textContent = btn.dataset.txt;
+      accion();
+      return;
+    }
+    btn.dataset.txt = btn.textContent;
+    btn.dataset.armed = '1';
+    btn.textContent = textoConfirmar;
+    setTimeout(() => {
+      if (btn.isConnected && btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.txt; }
+    }, 3000);
+  }
+
+  // ================= CAMPOS NUMÉRICOS =================
+  // Cualquier input con data-num solo acepta números mientras se escribe:
+  //   entero → solo dígitos
+  //   dec    → dígitos y un punto
+  //   temp   → signo menos al inicio, máx. 2 enteros y 2 decimales (ej. -18.25)
+  //   pct    → máx. 3 enteros y 2 decimales, hasta 100
+  //   peso   → máx. 4 enteros y 2 decimales (xxxx.xx)
+  // Opcional: data-max="2" limita el número de caracteres.
+  function limpiarNumero(v, tipo) {
+    v = String(v).replace(/,/g, '.');
+    const lim = { temp: [2, 2], pct: [3, 2], peso: [4, 2] }[tipo];
+    let s = '', punto = false, enteros = 0, decimales = 0;
+    for (const ch of v) {
+      if (ch >= '0' && ch <= '9') {
+        if (lim && (punto ? decimales >= lim[1] : enteros >= lim[0])) continue;
+        if (punto) decimales++; else enteros++;
+        s += ch;
+      } else if (ch === '.' && tipo !== 'entero' && !punto) { punto = true; s += ch; }
+      else if (ch === '-' && tipo === 'temp' && s === '') s += ch;
+    }
+    if (tipo === 'pct' && Number(s) > 100) s = s.slice(0, -1);
+    return s;
+  }
+  // Se ejecuta en fase de captura, antes que los demás eventos de la página.
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.num) return;
+    let limpio = limpiarNumero(el.value, el.dataset.num);
+    if (el.dataset.max) limpio = limpio.slice(0, +el.dataset.max);
+    if (limpio !== el.value) el.value = limpio;
+  }, true);
+
+  // ================= BORRADOR LOCAL =================
+  // Guarda la captura en la tableta para recuperarla si se recarga la página.
+  function Borrador(clave) {
+    return {
+      guardar(obj) { try { localStorage.setItem(clave, JSON.stringify(obj)); } catch (e) {} },
+      borrar() { try { localStorage.removeItem(clave); } catch (e) {} },
+      cargar() {
+        try {
+          const b = JSON.parse(localStorage.getItem(clave) || 'null');
+          if (b && b.clave) return b;
+        } catch (e) {}
+        return null;
+      }
+    };
+  }
+
+  // ================= LISTA CON OPCIÓN "NUEVO" =================
+  // Un <select> con las opciones del catálogo y una última opción para escribir uno nuevo.
+  //   leer()               → { valor, otro }
+  //   escribir(valor, otro) → guarda en el estado
+  function ListaConNuevo(selId, inputId, textoNuevo, leer, escribir) {
+    const OTRO = '__otro__';
+    const sel = $(selId), inp = $(inputId);
+    let opciones = [];
+    function render() {
+      const { valor, otro: marcado } = leer();
+      const actual = String(valor || '');
+      const enLista = opciones.find(c => c.toLowerCase() === actual.toLowerCase());
+      const otro = marcado || (actual && !enLista);
+      sel.innerHTML = '<option value="">Selecciona…</option>' +
+        opciones.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+        `<option value="${OTRO}">${esc(textoNuevo)}</option>`;
+      sel.value = otro ? OTRO : (enLista || '');
+      inp.hidden = !otro;
+      inp.value = otro ? actual : '';
+    }
+    sel.addEventListener('change', () => {
+      sel.classList.remove('invalid');
+      if (sel.value === OTRO) {
+        escribir('', true);
+        inp.hidden = false; inp.value = ''; inp.focus();
+      } else {
+        escribir(sel.value, false);
+        inp.hidden = true;
+      }
+    });
+    inp.addEventListener('input', () => { inp.classList.remove('invalid'); escribir(inp.value, true); });
+    // Si escriben uno que ya existe, se selecciona el de la lista.
+    inp.addEventListener('change', () => {
+      const v = inp.value.trim();
+      const existe = opciones.find(c => c.toLowerCase() === v.toLowerCase());
+      if (existe) { escribir(existe, false); render(); }
+    });
+    return {
+      setOpciones(a) { opciones = a || []; render(); },
+      render,
+      campoInvalido() { return leer().otro ? inp : sel; }
+    };
+  }
+
+  // ================= EVIDENCIAS (fotos) =================
+  // Usa la sección de SeccionEvidencias.html. Las fotos viven en memoria hasta guardar.
+  const Evidencias = {
+    fotos: [],          // { data: dataURL comprimido, desc }
+    max: 15,
+    maxLado: 1600,      // tamaño máximo (px) del lado mayor al comprimir; una página puede bajarlo
+    pendiente: null,    // subida interrumpida, para reintentar
+
+    init() {
+      $('btnCamara').addEventListener('click', () => $('inCamara').click());
+      $('btnFoto').addEventListener('click', () => $('inFotos').click());
+      $('inCamara').addEventListener('change', e => this.agregar(e));
+      $('inFotos').addEventListener('change', e => this.agregar(e));
+      $('fotos').addEventListener('input', e => {
+        const i = e.target.dataset.fdesc;
+        if (i !== undefined) this.fotos[+i].desc = e.target.value;
+      });
+      $('fotos').addEventListener('click', e => {
+        const b = e.target.closest('[data-fdel]');
+        if (!b) return;
+        this.fotos.splice(+b.dataset.fdel, 1);
+        this.render();
+      });
+      this.render();
+    },
+
+    render() {
+      $('fotos').innerHTML = this.fotos.map((f, i) => `
+        <div class="foto">
+          <img src="${f.data}" alt="Evidencia ${i + 1}">
+          <div class="pie">
+            <div><b>Foto ${i + 1}</b><button type="button" class="btn del" data-fdel="${i}">Quitar</button></div>
+            <input data-fdesc="${i}" maxlength="60" placeholder="Descripción (opcional)" value="${esc(f.desc)}">
+          </div>
+        </div>`).join('');
+      const lleno = this.fotos.length >= this.max;
+      $('btnCamara').disabled = lleno;
+      $('btnFoto').disabled = lleno;
+      $('btnCamara').textContent = lleno ? `Máximo ${this.max} fotos` : '📷 Tomar foto';
+      $('btnFoto').textContent = lleno ? `Máximo ${this.max} fotos` : '🖼 Elegir de la galería';
+    },
+
+    comprimir(file) {
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, (this.maxLado || 1600) / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k);
+          c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          res(c.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen ' + file.name)); };
+        img.src = url;
+      });
+    },
+
+    async agregar(e) {
+      const archivos = [...e.target.files].slice(0, this.max - this.fotos.length);
+      e.target.value = '';
+      if (!archivos.length) return;
+      $('btnCamara').disabled = true;
+      $('btnFoto').disabled = true;
+      $('btnFoto').textContent = 'Procesando…';
+      for (const f of archivos) {
+        try { this.fotos.push({ data: await this.comprimir(f), desc: '' }); }
+        catch (err) { mensaje('err', esc(err.message)); }
+      }
+      this.render();
+      const ultima = $('fotos').lastElementChild;
+      if (ultima) ultima.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+
+    /** Saca las fotos para subirlas y deja la sección vacía. */
+    tomar() {
+      const lista = this.fotos.map((f, i) => ({ num: i + 1, desc: f.desc, data: f.data }));
+      this.fotos = [];
+      this.render();
+      return lista;
+    },
+
+    limpiar() { this.fotos = []; this.render(); },
+
+    /** Sube las fotos una por una. Devuelve { total, carpeta } o { error, subidas, total, carpeta }. */
+    // extra (opcional): { etiqueta, pdfFn } para la cola sin conexión
+    async subir(formato, id, lista, desde, carpeta, progreso, extra) {
+      for (let i = desde || 0; i < lista.length; i++) {
+        if (progreso) progreso(i, lista.length);
+        try {
+          const x = await llamarConTiempo('subirEvidencia', [formato, id, lista[i].num, lista[i].desc, lista[i].data], 90000);
+          if (!x || !x.ok) throw new Error((x && x.mensaje) || 'error desconocido');
+          carpeta = x.carpeta || carpeta;
+        } catch (err) {
+          if (esErrorDeRed(err)) {
+            // Sin internet: las fotos que faltan se guardan en la tableta y se envían solas después
+            await Cola.encolar({ formato, etiqueta: (extra && extra.etiqueta) || 'Fotos de evidencia',
+              id, fotos: lista, subidas: i, pdfFn: extra && extra.pdfFn });
+            this.pendiente = null;
+            return { encolado: true, subidas: i, total: lista.length, carpeta };
+          }
+          this.pendiente = { formato, id, lista, desde: i, carpeta, extra };
+          return { error: err.message || String(err), subidas: i, total: lista.length, carpeta };
+        }
+      }
+      this.pendiente = null;
+      return { total: lista.length, carpeta };
+    },
+
+    reintentar(progreso) {
+      const p = this.pendiente;
+      return this.subir(p.formato, p.id, p.lista, p.desde, p.carpeta, progreso, p.extra);
+    }
+  };
+
+  /** Texto para el mensaje final según cómo terminó la subida de fotos. */
+  function htmlEvidencias(ev) {
+    if (!ev) return '';
+    if (ev.encolado) {
+      return `<br>Se subieron ${ev.subidas} de ${ev.total} fotos. Se fue el internet: las demás quedaron guardadas en la tableta y se enviarán solas cuando regrese la conexión.`;
+    }
+    if (ev.error) {
+      return `<br>Fotos de evidencia: se subieron ${ev.subidas} de ${ev.total} (${esc(ev.error)}). No cierres esta página.` +
+        `<br><button type="button" id="btnReintentarFotos">Reintentar fotos</button>`;
+    }
+    return `<br>${ev.total} foto(s) de evidencia guardadas` +
+      (ev.carpeta ? ` · <a href="${esc(ev.carpeta)}" target="_blank" rel="noopener">Ver carpeta</a>` : '') + '.';
+  }
+</script>
+
+<script>
+  // ================= CONFIGURACIÓN DE ÁREAS =================
+  const AREAS = {
+    toyo1:   { titulo: 'TOYO 1', soloPouch: true,  tipo: p => p ? p.tipoMedicionToyo : 'TOTAL' },
+    toyo2:   { titulo: 'TOYO 2', soloPouch: true,  tipo: p => p ? p.tipoMedicionToyo : 'TOTAL' },
+    cerrado: { titulo: 'Línea de Cerrado', soloLata: true, tipo: p => p ? p.tipoMedicionCerrado : 'FRESCO_DRENADA' },
+    manual:  { titulo: 'Línea Manual', tipo: () => 'MANUAL' }
+  };
+  // Cómo se captura cada tipo de medición
+  const ESQUEMAS = {
+    TOTAL: {
+      aviso: 'Este producto requiere solo Peso Total en cada uno de los 10 muestreos.', clase: 'simple',
+      bloques: [{ series: ['total'], etiquetas: ['Total'], n: 10 }]
+    },
+    SOLIDO_LIQUIDO_TOTAL: {
+      aviso: 'Este producto requiere Peso Sólido + Peso Líquido + Peso Total en cada uno de los 10 muestreos.', clase: 'compuesto',
+      bloques: [{ series: ['solido', 'liquido', 'total'], etiquetas: ['Sólido', 'Líquido', 'Total'], n: 10 }]
+    },
+    FRESCO_DRENADA: {
+      aviso: 'Este producto requiere 15 muestreos de Peso en Fresco y 5 de Masa Drenada en Exhauster.', clase: 'compuesto',
+      bloques: [
+        { titulo: 'Peso en fresco (15 muestreos)', series: ['fresco'], etiquetas: ['Fresco'], n: 15 },
+        { titulo: 'Masa drenada en exhauster (5 muestreos)', series: ['drenada'], etiquetas: ['Drenada'], n: 5 }
+      ]
+    },
+    MANUAL: { aviso: '', bloques: [{ series: ['peso'], etiquetas: ['Peso'], n: 10 }] }
+  };
+
+  let config = {};          // producto → { esPouch, tipoMedicionToyo, tipoMedicionCerrado }
+  let productos = [];
+  const guardando = {};
+
+  // ================= FORMULARIO DE CADA ÁREA =================
+  function armarFormulario(area) {
+    const sec = $(area);
+    sec.insertAdjacentHTML('beforeend', `
+      <div class="grid g4">
+        <label class="f">Fecha<input readonly tabindex="-1" data-fecha></label>
+        <label class="f">Hora<input readonly tabindex="-1" data-hora></label>
+        <label class="f">Producto<select data-producto><option value="">Cargando…</option></select></label>
+        <label class="f">Lote<input data-lote autocomplete="off"></label>
+      </div>
+      <div class="mt" data-muestreos></div>
+      <button type="button" class="btn main mt" data-guardar>Guardar vuelta</button>
+      <div class="msg" data-msg></div>`);
+    sec.querySelector('[data-producto]').addEventListener('change', () => {
+      sec.querySelector('[data-producto]').classList.remove('invalid');
+      renderMuestreos(area); guardarBorrador(area);
+    });
+    sec.querySelector('[data-lote]').addEventListener('input', e => { e.target.classList.remove('invalid'); guardarBorrador(area); });
+    sec.querySelector('[data-muestreos]').addEventListener('input', e => {
+      e.target.classList.remove('invalid');
+      if (!sec.querySelector('[data-muestreos] .invalid') && q(area, '[data-msg]').classList.contains('err')) msg(area, '', '');
+      guardarBorrador(area);
+    });
+    sec.querySelector('[data-guardar]').addEventListener('click', () => guardar(area));
+  }
+
+  function q(area, sel) { return $(area).querySelector(sel); }
+
+  function tipoActual(area) {
+    return AREAS[area].tipo(config[q(area, '[data-producto]').value]);
+  }
+
+  function actualizarFechaHora(area) {
+    const now = new Date();
+    q(area, '[data-fecha]').value = now.toLocaleDateString();
+    q(area, '[data-hora]').value = now.toLocaleTimeString();
+  }
+
+  function renderMuestreos(area, valores) {
+    const tipo = tipoActual(area);
+    const e = ESQUEMAS[tipo];
+    const cont = q(area, '[data-muestreos]');
+    cont.dataset.tipo = tipo;
+    let html = e.aviso ? `<div class="aviso-tipo ${e.clase}">${e.aviso}</div>` : '';
+    e.bloques.forEach(b => {
+      if (b.titulo) html += `<div class="sub-bloque">${b.titulo}</div>`;
+      html += `<div class="muestreos${b.series.length > 1 ? ' triple' : ''}">`;
+      for (let i = 0; i < b.n; i++) {
+        html += `<div class="m-box"><span class="m-num">${i + 1}</span>` +
+          b.series.map((s, j) => {
+            const v = valores && valores[s] ? valores[s][i] || '' : '';
+            return `<label>${b.etiquetas[j]}<input type="text" inputmode="decimal" data-num="peso" autocomplete="off" placeholder="0.00" data-serie="${s}" data-n="${i}" value="${esc(v)}"></label>`;
+          }).join('') + '</div>';
+      }
+      html += '</div>';
+    });
+    cont.innerHTML = html;
+  }
+
+  /** Valores capturados por serie: { total: ['12.5', …], … } */
+  function leerValores(area) {
+    const out = {};
+    q(area, '[data-muestreos]').querySelectorAll('[data-serie]').forEach(inp => {
+      (out[inp.dataset.serie] = out[inp.dataset.serie] || [])[+inp.dataset.n] = inp.value;
+    });
+    return out;
+  }
+
+  function msg(area, tipo, html) {
+    const el = q(area, '[data-msg]');
+    el.className = 'msg ' + (tipo || '');
+    el.innerHTML = html || '';
+  }
+
+  // ================= GUARDAR =================
+  async function guardar(area) {
+    if (guardando[area]) return;
+    const sec = $(area);
+    sec.querySelectorAll('.invalid').forEach(x => x.classList.remove('invalid'));
+    const prodSel = q(area, '[data-producto]'), lote = q(area, '[data-lote]');
+    const faltan = [];
+    if (!prodSel.value) { prodSel.classList.add('invalid'); faltan.push('producto'); }
+    if (!lote.value.trim()) { lote.classList.add('invalid'); faltan.push('lote'); }
+    let vacios = 0;
+    sec.querySelectorAll('[data-serie]').forEach(inp => { if (!esNumero(inp.value)) { inp.classList.add('invalid'); vacios++; } });
+    if (vacios) faltan.push(vacios + ' muestreo(s)');
+    if (faltan.length) {
+      msg(area, 'err', 'Falta completar: ' + esc(faltan.join(', ')) + '.');
+      const p = sec.querySelector('.invalid');
+      if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const series = {};
+    Object.entries(leerValores(area)).forEach(([s, arr]) => { series[s] = arr.map(Number); });
+    const datos = {
+      fecha: q(area, '[data-fecha]').value, hora: q(area, '[data-hora]').value,
+      producto: prodSel.value, lote: lote.value.trim(), series,
+      clave: uid()   // evita duplicados si la vuelta se reenvía sin internet
+    };
+    const btn = q(area, '[data-guardar]');
+    guardando[area] = true;
+    btn.disabled = true;
+    btn.textContent = 'Guardando…';
+    try {
+      // Si no hay internet, la vuelta se guarda en la tableta y se envía sola cuando regrese la conexión
+      const g = await guardarConRespaldo({ formato: 'PES', fn: 'fpes_guardar', args: [area, datos],
+        etiqueta: 'Pesos · ' + AREAS[area].titulo + ' · ' + datos.producto + ' · ' + datos.hora });
+      const r = g.encolado ? { ok: true } : g.r;
+      if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudo guardar.');
+      // Producto y lote se quedan (normalmente se sigue con el mismo toda la jornada);
+      // solo se limpian los pesos para la siguiente vuelta.
+      msg(area, 'ok', g.encolado ? MSG_ENCOLADO : `Vuelta de las ${esc(datos.hora)} guardada ✔`);
+      renderMuestreos(area);
+      actualizarFechaHora(area);
+      guardarBorrador(area);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      msg(area, 'err', 'No se guardó: ' + esc(err.message || err) + '. Tus pesos siguen aquí; intenta de nuevo.');
+    } finally {
+      guardando[area] = false;
+      btn.disabled = false;
+      btn.textContent = 'Guardar vuelta';
+    }
+  }
+
+  // ================= BORRADOR POR ÁREA =================
+  const borradores = {};
+  Object.keys(AREAS).forEach(a => { borradores[a] = Borrador('fpes_borrador_' + a); });
+  function guardarBorrador(area) {
+    borradores[area].guardar({
+      clave: area, producto: q(area, '[data-producto]').value, lote: q(area, '[data-lote]').value, valores: leerValores(area)
+    });
+  }
+  function restaurarBorrador(area) {
+    const b = borradores[area].cargar();
+    if (!b) { renderMuestreos(area); return; }
+    const sel = q(area, '[data-producto]');
+    if (b.producto && [...sel.options].some(o => o.value === b.producto)) sel.value = b.producto;
+    q(area, '[data-lote]').value = b.lote || '';
+    renderMuestreos(area, b.valores);
+  }
+
+  // ================= PRODUCTOS =================
+  function llenarProductos() {
+    Object.keys(AREAS).forEach(area => {
+      const a = AREAS[area];
+      const lista = productos.filter(p => a.soloPouch ? p.esPouch : a.soloLata ? !p.esPouch : true).map(p => p.producto);
+      q(area, '[data-producto]').innerHTML = '<option value="">Selecciona un producto</option>' +
+        lista.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+      restaurarBorrador(area);
+    });
+  }
+
+  // ================= PESTAÑAS =================
+  function abrir(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
+    document.querySelectorAll('.area').forEach(s => s.classList.toggle('on', s.id === tab));
+    if (AREAS[tab]) actualizarFechaHora(tab);
+    if (tab === 'monitor') cargarMonitor();
+  }
+  $('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) abrir(t.dataset.tab); });
+  document.querySelector('.subtabs').addEventListener('click', e => {
+    const t = e.target.closest('.subtab'); if (!t) return;
+    document.querySelectorAll('.subtab').forEach(x => x.classList.toggle('on', x === t));
+    document.querySelectorAll('.sub').forEach(x => x.classList.toggle('on', x.id === 'sub-' + t.dataset.sub));
+  });
+
+  // ================= MONITOR =================
+  const AREAS_MONITOR = [
+    { key: 'toyo1', titulo: 'TOYO 1', color: 'var(--c-toyo1)' },
+    { key: 'toyo2', titulo: 'TOYO 2', color: 'var(--c-toyo2)' },
+    { key: 'manual', titulo: 'LÍNEA MANUAL', color: 'var(--c-manual)' },
+    { key: 'cerrado', titulo: 'LÍNEA DE CERRADO', color: 'var(--c-cerrado)' }
+  ];
+  const f2 = v => (typeof v === 'number' && !isNaN(v)) ? v.toFixed(2) : '—';
+  const promedioSimple = vals => { const n = vals.filter(v => typeof v === 'number' && !isNaN(v)); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null; };
+
+  async function cargarMonitor() {
+    $('monDia').innerHTML = $('monUltima').innerHTML = '<p class="vacio">Cargando…</p>';
+    try {
+      const datos = await llamar('fpes_monitor');
+      mostrarDia(datos);
+      mostrarUltima(datos);
+    } catch (err) {
+      const m = `<p class="vacio" style="color:var(--bad)">No se pudo cargar el monitor: ${esc(err.message)}</p>`;
+      $('monDia').innerHTML = $('monUltima').innerHTML = m;
+    }
+  }
+  $('btnMonitor').addEventListener('click', async () => {
+    try { await llamar('fpes_actualizarFechaHora'); } catch (e) {}
+    cargarMonitor();
+  });
+
+  function tresPromedios(items) {
+    return '<div class="tres-promedios">' + items.map(([nombre, color, v]) =>
+      `<div><span class="punto" style="background:${color}"></span>${nombre}<br><b>${f2(v)}</b></div>`).join('') + '</div>';
+  }
+  function leyenda(items) {
+    return '<div class="leyenda">' + items.map(([nombre, color]) => `<span><i style="background:${color}"></i>${nombre}</span>`).join('') + '</div>';
+  }
+
+  function mostrarDia(datos) {
+    const cont = $('monDia');
+    cont.innerHTML = '';
+    AREAS_MONITOR.forEach(area => {
+      const info = datos && datos[area.key];
+      const dia = (info && info.delDia) || { promedio: null, vueltas: 0, productos: [], historial: [], promedios: {} };
+      const pr = dia.promedios || {};
+      const hayTriple = area.key !== 'cerrado' && typeof pr.solido === 'number' && typeof pr.liquido === 'number';
+      const hayFD = area.key === 'cerrado' && typeof pr.fresco === 'number';
+      const chips = dia.productos.length
+        ? dia.productos.map(p => `<span>${esc(p)}</span>`).join('')
+        : '<span style="background:transparent;color:#b0bec5;padding:0">Sin registros hoy</span>';
+      let valor, ley = '';
+      if (hayTriple) {
+        valor = tresPromedios([['Sólido', 'var(--serie-solido)', pr.solido], ['Líquido', 'var(--serie-liquido)', pr.liquido], ['Total', 'var(--serie-total)', pr.total]]);
+        ley = leyenda([['Sólido', 'var(--serie-solido)'], ['Líquido', 'var(--serie-liquido)'], ['Total', 'var(--serie-total)']]);
+      } else if (hayFD) {
+        valor = tresPromedios([['Fresco', area.color, pr.fresco], ['Drenada', 'var(--serie-drenada)', pr.drenada]]);
+        ley = leyenda([['Peso en fresco', area.color], ['Masa drenada', 'var(--serie-drenada)']]);
+      } else {
+        valor = `<div class="monitor-valor" style="color:${area.color}">${f2(dia.promedio)}</div>`;
+      }
+      const card = document.createElement('div');
+      card.className = 'monitor-card';
+      card.innerHTML = `<div class="monitor-titulo">${area.titulo}</div>${valor}
+        <div class="monitor-vueltas">promedio de hoy (${dia.vueltas} vuelta${dia.vueltas === 1 ? '' : 's'})</div>${ley}
+        <div class="graf" style="margin-top:10px"></div>
+        <div class="monitor-productos">Productos corridos hoy:<br>${chips}</div>`;
+      cont.appendChild(card);
+      const g = card.querySelector('.graf'), h = dia.historial || [];
+      if (hayTriple) {
+        barrasAgrupadas(g, [
+          { nombre: 'Sólido', color: 'var(--serie-solido)', datos: h.map(x => ({ etiqueta: x.etiqueta, valor: x.solido })) },
+          { nombre: 'Líquido', color: 'var(--serie-liquido)', datos: h.map(x => ({ etiqueta: x.etiqueta, valor: x.liquido })) },
+          { nombre: 'Total', color: 'var(--serie-total)', datos: h.map(x => ({ etiqueta: x.etiqueta, valor: x.total })) }
+        ]);
+      } else if (hayFD) {
+        barrasAgrupadas(g, [
+          { nombre: 'Fresco', color: area.color, datos: h.map(x => ({ etiqueta: x.etiqueta, valor: x.fresco })) },
+          { nombre: 'Drenada', color: 'var(--serie-drenada)', datos: h.map(x => ({ etiqueta: x.etiqueta, valor: x.drenada })) }
+        ]);
+      } else {
+        barras(g, h, area.color);
+      }
+    });
+  }
+
+  function mostrarUltima(datos) {
+    const cont = $('monUltima');
+    cont.innerHTML = '';
+    AREAS_MONITOR.forEach(area => {
+      const uv = datos && datos[area.key] ? datos[area.key].ultimaVuelta : null;
+      const card = document.createElement('div');
+      card.className = 'monitor-card';
+      cont.appendChild(card);
+      if (!uv) { card.innerHTML = `<div class="monitor-titulo">${area.titulo}</div><div class="monitor-sub" style="margin-top:10px">Sin registros todavía</div>`; return; }
+      const cab = `<div class="monitor-titulo">${area.titulo}</div>
+        <div class="monitor-producto">Producto: <b>${esc(uv.producto || '—')}</b> · Hora: <b>${esc(uv.hora || '')}</b></div>`;
+      const s = uv.series || {};
+      if (uv.tipo === 'SOLIDO_LIQUIDO_TOTAL') {
+        const sol = s.solido || [], liq = s.liquido || [], tot = s.total || [];
+        card.innerHTML = cab +
+          tresPromedios([['Sólido', 'var(--serie-solido)', promedioSimple(sol.map(m => m.valor))],
+                         ['Líquido', 'var(--serie-liquido)', promedioSimple(liq.map(m => m.valor))],
+                         ['Total', 'var(--serie-total)', promedioSimple(tot.map(m => m.valor))]]) +
+          `<div class="monitor-sub" style="margin-top:8px">última vuelta (${tot.length} muestreos)</div>` +
+          leyenda([['Sólido', 'var(--serie-solido)'], ['Líquido', 'var(--serie-liquido)'], ['Total', 'var(--serie-total)']]) +
+          '<div class="graf"></div>';
+        barrasAgrupadas(card.querySelector('.graf'), [
+          { nombre: 'Sólido', color: 'var(--serie-solido)', datos: sol },
+          { nombre: 'Líquido', color: 'var(--serie-liquido)', datos: liq },
+          { nombre: 'Total', color: 'var(--serie-total)', datos: tot }
+        ]);
+      } else if (uv.tipo === 'FRESCO_DRENADA') {
+        const fre = s.fresco || [], dre = s.drenada || [];
+        card.innerHTML = cab +
+          tresPromedios([['Fresco', area.color, promedioSimple(fre.map(m => m.valor))], ['Drenada', 'var(--serie-drenada)', promedioSimple(dre.map(m => m.valor))]]) +
+          `<div class="monitor-sub" style="margin-top:8px">Peso en fresco (${fre.length} muestreos)</div><div class="graf"></div>` +
+          `<div class="monitor-sub" style="margin-top:14px;font-weight:700">MASA DRENADA EN EXHAUSTER (${dre.length} muestreos)</div><div class="graf2"></div>`;
+        barras(card.querySelector('.graf'), fre.map(m => ({ etiqueta: m.etiqueta, promedio: m.valor })), area.color);
+        barras(card.querySelector('.graf2'), dre.map(m => ({ etiqueta: m.etiqueta, promedio: m.valor })), 'var(--serie-drenada)');
+      } else {
+        const tot = s.total || [];
+        card.innerHTML = cab +
+          `<div class="monitor-valor" style="color:${area.color}">${f2(promedioSimple(tot.map(m => m.valor)))}</div>` +
+          `<div class="monitor-sub">promedio de la última vuelta (${tot.length} muestreos)</div><div class="graf"></div>`;
+        barras(card.querySelector('.graf'), tot.map(m => ({ etiqueta: m.etiqueta, promedio: m.valor })), area.color);
+      }
+    });
+  }
+
+  // Barras simples; la escala arranca en 0 para que diferencias chicas se vean chicas.
+  function barras(cont, historial, color) {
+    historial = historial || [];
+    if (!historial.length) { cont.innerHTML = '<div class="barras-vacio">Sin datos todavía</div>'; return; }
+    const max = Math.max(...historial.map(h => h.promedio), 0.0001);
+    cont.innerHTML = '<div class="barras-wrap">' + historial.map(h =>
+      `<div class="barra" style="height:${Math.max(6, h.promedio / max * 92)}%;background:${color}" title="${esc((h.etiqueta || '') + ': ' + h.promedio.toFixed(2))}"></div>`).join('') +
+      `</div><div class="barras-pie"><span>${esc(historial[0].etiqueta || '')}</span><span>${esc(historial[historial.length - 1].etiqueta || '')}</span></div>`;
+  }
+
+  // Varias series agrupadas (una barra por serie en cada grupo), escala compartida desde 0.
+  function barrasAgrupadas(cont, series) {
+    const cantidad = Math.max(0, ...series.map(s => s.datos.length));
+    if (!cantidad) { cont.innerHTML = '<div class="barras-vacio">Sin datos todavía</div>'; return; }
+    const vals = series.flatMap(s => s.datos.map(d => d && d.valor)).filter(v => typeof v === 'number' && !isNaN(v));
+    const max = Math.max(...vals, 0.0001);
+    const etiqueta = (i, def) => { for (const s of series) { const d = s.datos[i]; if (d && d.etiqueta) return d.etiqueta; } return def; };
+    let html = '<div class="grupo-wrap">';
+    for (let i = 0; i < cantidad; i++) {
+      html += '<div class="grupo">' + series.map(s => {
+        const d = s.datos[i];
+        return d && typeof d.valor === 'number' && !isNaN(d.valor)
+          ? `<div class="barra" style="height:${Math.max(4, d.valor / max * 92)}%;background:${s.color}" title="${esc(s.nombre + ' ' + (d.etiqueta || 'M' + (i + 1)) + ': ' + d.valor.toFixed(2))}"></div>`
+          : '<div class="barra barra-vacia" style="height:4%"></div>';
+      }).join('') + '</div>';
+    }
+    cont.innerHTML = html + `</div><div class="barras-pie"><span>${esc(etiqueta(0, 'M1'))}</span><span>${esc(etiqueta(cantidad - 1, 'M' + cantidad))}</span></div>`;
+  }
+  // En tableta no hay "mouse encima": al tocar una barra se muestra su valor.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.barra[title]');
+    if (!b) return;
+    const card = b.closest('.monitor-card');
+    let tip = card.querySelector('.tip');
+    if (!tip) { tip = document.createElement('div'); tip.className = 'monitor-sub tip'; tip.style.fontWeight = '700'; card.appendChild(tip); }
+    tip.textContent = b.title;
+  });
+
+  // ================= INICIO =================
+  Object.keys(AREAS).forEach(armarFormulario);
+  Object.keys(AREAS).forEach(a => { renderMuestreos(a); actualizarFechaHora(a); });
+  (async () => {
+    try {
+      productos = await llamar('fpes_configuracion');
+      productos.forEach(p => { config[p.producto] = p; });
+      llenarProductos();
+    } catch (err) {
+      Object.keys(AREAS).forEach(a => msg(a, 'err', 'No se pudo cargar la lista de productos de la hoja "Configuración": ' + esc(err.message)));
+    }
+  })();
+</script>
+</body>
+</html>

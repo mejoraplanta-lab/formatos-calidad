@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a3191f">
+<link rel="icon" href="icono-192.png">
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Tema claro únicamente, pensado para tableta (10" vertical u horizontal). */
+  :root {
+    --fondo: #f2f5f7;
+    --papel: #ffffff;
+    --tinta: #1f2d38;
+    --tenue: #5f6f7a;
+    --linea: #d3dce1;
+    --acento: #0d6e7a;
+    --acento-suave: #e3f1f3;
+    --bien: #2b7a49;
+    --bien-suave: #e7f4eb;
+    --mal: #b0332a;
+    --mal-suave: #fbe9e7;
+    --campo: #ffffff;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--tinta);
+    font: 17px/1.45 Barlow, "Segoe UI", Roboto, Arial, sans-serif;
+    touch-action: manipulation;          /* sin zoom por doble toque al usar + / − */
+  }
+  h1, h2, h3, .num, .ctrl input, button {
+    font-family: "Barlow Semi Condensed", Barlow, "Arial Narrow", Arial, sans-serif;
+  }
+  button { -webkit-tap-highlight-color: transparent; user-select: none; }
+
+  .barra {
+    background: var(--papel); border-bottom: 3px solid var(--acento);
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 12px 20px; position: sticky; top: 0; z-index: 4;
+  }
+  .barra h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; }
+  .barra .empresa { color: var(--tenue); font-size: 14px; }
+  .volver {
+    display: inline-block; margin-bottom: 6px; color: var(--acento); font-weight: 600; font-size: 15px;
+    text-decoration: none; border: 1.5px solid var(--acento); border-radius: 999px; padding: 4px 14px;
+  }
+  .doc { display: grid; border: 1px solid var(--linea); font-size: 13px; text-align: right; flex-shrink: 0; }
+  .doc span { padding: 3px 10px; }
+  .doc span + span { border-top: 1px solid var(--linea); }
+  .doc b { font-family: "Barlow Semi Condensed", Arial, sans-serif; font-size: 15px; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 16px 16px 80px; display: grid; gap: 14px; }
+  section { min-width: 0; background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 16px 18px 18px; }
+  section h2 { margin: 0 0 12px; font-size: 21px; font-weight: 600; }
+  section h3 { margin: 18px 0 10px; font-size: 17px; font-weight: 600; color: var(--tenue); }
+
+  .rejilla3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  label { display: grid; gap: 5px; font-size: 15px; color: var(--tenue); font-weight: 500; align-content: start; }
+  input, select {
+    font: inherit; font-size: 19px; color: var(--tinta); background: var(--campo);
+    border: 1.5px solid var(--linea); border-radius: 6px; padding: 10px 12px; width: 100%; min-height: 54px;
+  }
+  select {
+    appearance: none; -webkit-appearance: none; padding-right: 40px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--tenue) 50%),
+                      linear-gradient(135deg, var(--tenue) 50%, transparent 50%);
+    background-position: calc(100% - 22px) 50%, calc(100% - 15px) 50%;
+    background-size: 7px 7px; background-repeat: no-repeat;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
+  button:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  #lote { text-transform: uppercase; }
+  #lote::placeholder { text-transform: none; }
+  #provNuevo { margin-top: 6px; }
+
+  /* Contadores: 3 por fila con Apto a lo ancho (vertical), 4 por fila (horizontal), 2 (teléfono) */
+  .contadores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .contador.apto { grid-column: 1 / -1; }
+  .contador.apto .ctrl { max-width: 360px; }
+  .contador { border: 1.5px solid var(--linea); border-radius: 8px; padding: 10px; display: grid; gap: 8px; background: var(--papel); }
+  .contador > span { font-size: 16px; font-weight: 600; }
+  .contador.apto { border: 2px solid var(--bien); background: var(--bien-suave); }
+  .ctrl { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 6px; }
+  .ctrl button {
+    min-height: 60px; font-size: 30px; line-height: 1; border: 1.5px solid var(--linea);
+    background: #f4f7f9; color: var(--tinta); border-radius: 6px; cursor: pointer; padding: 0;
+  }
+  .ctrl button:active { background: var(--acento-suave); border-color: var(--acento); }
+  .ctrl button:disabled { opacity: .3; cursor: default; }
+  .ctrl input { text-align: center; font-size: 28px; font-weight: 700; padding: 4px; min-height: 60px; }
+  .ctrl input[readonly] { background: transparent; border-color: transparent; box-shadow: none; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .lectura {
+    margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+    border-top: 1px solid var(--linea); padding-top: 14px;
+  }
+  .suma { font-size: 17px; padding: 8px 14px; border-radius: 6px; font-weight: 600; }
+  .suma.ok { background: var(--bien-suave); color: var(--bien); }
+  .suma.err { background: var(--mal-suave); color: var(--mal); }
+  .calidad { display: flex; align-items: baseline; gap: 10px; margin-left: auto; }
+  .calidad span { color: var(--tenue); font-size: 16px; }
+  .calidad .num { font-size: 48px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--bien); }
+
+  .acciones { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .btn {
+    font-size: 19px; font-weight: 600; border-radius: 6px; padding: 12px 24px; min-height: 56px;
+    cursor: pointer; border: 1.5px solid var(--acento);
+  }
+  .btn.primario { background: var(--acento); color: #fff; flex: 1 1 260px; }
+  .btn.secundario { background: var(--papel); color: var(--acento); }
+  .btn:active { filter: brightness(.92); }
+  .btn:disabled { opacity: .55; cursor: progress; }
+
+  .titulo-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .titulo-fila h2 { margin: 0; }
+  .resumen { color: var(--tenue); font-size: 16px; margin-bottom: 10px; }
+  .resumen strong { color: var(--tinta); }
+  .tabla-cont { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--linea); padding: 8px 6px; text-align: center; white-space: nowrap; }
+  th { font-family: "Barlow Semi Condensed", Arial, sans-serif; font-weight: 600; color: var(--tenue); font-size: 15px; background: #f7f9fa; }
+  td.izq, th.izq { text-align: left; }
+  tr.editando td { background: var(--acento-suave); }
+  tr.grupo td { text-align: left; padding-top: 16px; border-bottom: 2px solid var(--linea); white-space: normal; }
+  tr.grupo .nombre { font-family: "Barlow Semi Condensed", Arial, sans-serif; font-size: 19px; font-weight: 700; margin-right: 10px; }
+  tr.grupo .datos { color: var(--tenue); margin-right: 8px; }
+  tr.grupo.actual td { border-bottom-color: var(--acento); }
+  tr.grupo.actual .nombre { color: var(--acento); }
+  tr.subtotal td { font-weight: 700; background: #f7f9fa; }
+  tfoot td { font-weight: 700; border-bottom: none; border-top: 2px solid var(--tinta); }
+  .acc button {
+    font: inherit; font-size: 15px; font-weight: 600; background: var(--papel); color: var(--acento);
+    border: 1px solid var(--linea); border-radius: 6px; cursor: pointer; padding: 8px 12px;
+    min-height: 44px; margin: 2px;
+  }
+  .acc button.confirmar { color: #fff; background: var(--mal); border-color: var(--mal); }
+  .vacio { color: var(--tenue); padding: 18px 0 6px; }
+  .enlaces { margin-top: 14px; display: flex; gap: 12px 22px; flex-wrap: wrap; align-items: center; }
+  .enlaces a { color: var(--acento); font-weight: 600; padding: 10px 0; }
+
+  .aviso {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 160%);
+    background: var(--tinta); color: #fff; padding: 14px 20px; border-radius: 8px;
+    max-width: min(92vw, 600px); font-size: 17px; transition: transform .2s ease, visibility .2s; z-index: 5;
+    visibility: hidden;
+  }
+  .aviso.ver { transform: translate(-50%, 0); visibility: visible; }
+  .aviso.error { background: var(--mal); }
+  .cargando { opacity: .5; pointer-events: none; }
+
+  /* Tableta horizontal */
+  @media (min-width: 1150px) {
+    .contadores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .contador.apto { grid-column: auto; }
+  }
+  /* Tableta pequeña vertical / teléfono */
+  @media (max-width: 700px) {
+    .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ctrl { grid-template-columns: 48px minmax(0, 1fr) 48px; }
+    .barra h1 { font-size: 20px; }
+  }
+  @media (max-width: 560px) {
+    .rejilla3 { grid-template-columns: 1fr; }
+    .barra { align-items: flex-start; }
+    .calidad { margin-left: 0; }
+  }
+  /* Evidencias (fotos) */
+  [hidden] { display: none !important; }
+  .nota-ev { color: var(--tenue); font-size: 15px; margin: -4px 0 10px; }
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .fotos:empty { display: none; }
+  .foto { border: 1.5px solid var(--linea); border-radius: 8px; overflow: hidden; background: #fafcfd; }
+  .foto img { width: 100%; height: 140px; object-fit: cover; display: block; background: #e9eef1; }
+  .foto .pie { padding: 8px 10px 10px; display: grid; gap: 8px; }
+  .foto .pie div { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+  .foto input { min-height: 46px; font-size: 16px; }
+  .foto .quitar { font: inherit; font-size: 15px; color: var(--mal); background: var(--papel); border: 1px solid var(--linea); border-radius: 6px; min-height: 40px; padding: 0 12px; cursor: pointer; }
+  .botones-foto { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn.foto-cam { background: var(--acento); color: #fff; }
+  .nfotos { color: var(--tenue); font-size: 14px; margin-right: 6px; }
+  .pend { margin-top: 12px; padding: 12px 14px; border-radius: 6px; background: var(--mal-suave); color: var(--mal); font-weight: 600; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .pend button { font: inherit; background: var(--mal); color: #fff; border: none; border-radius: 6px; min-height: 46px; padding: 0 16px; cursor: pointer; }
+  @media (max-width: 560px) { .botones-foto { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .aviso { transition: none; } }
+</style>
+</head>
+<body>
+<header class="barra">
+  <div>
+    <a class="volver" href="./index.html" target="_top">← Formatos</a>
+    <div class="empresa">Productos Avilés · Calidad</div>
+    <h1>Monitoreo de equipos de corte y eviscerado</h1>
+  </div>
+  <div class="doc"><span>Código <b>FOR-CAL-002</b></span><span>Revisión <b>00</b></span></div>
+</header>
+
+<main id="app" class="cargando">
+  <section>
+    <h2>Datos del lote</h2>
+    <div class="rejilla3">
+      <label>Fecha<input type="date" id="fecha"></label>
+      <label>Lote<input id="lote" list="dlLotes" autocomplete="off" placeholder="Escribe o elige el lote"></label>
+      <label>Proveedor<select id="proveedor"></select>
+        <input id="provNuevo" autocomplete="off" placeholder="Nombre del proveedor nuevo" hidden></label>
+    </div>
+    <datalist id="dlLotes"></datalist>
+  </section>
+
+  <section id="secMuestreo">
+    <h2 id="tituloMuestreo">Nuevo muestreo</h2>
+    <div class="rejilla3">
+      <label>Hora del muestreo<input type="time" id="hora"></label>
+      <label>Especie<select id="especie"></select></label>
+      <label>Temperatura (°C)<input type="number" id="temp" step="0.1" inputmode="decimal" placeholder="0.0"></label>
+    </div>
+    <h3>Piezas de la muestra (<span id="nPiezas">20</span>)</h3>
+    <div id="contadores" class="contadores"></div>
+    <div class="lectura">
+      <div id="suma" class="suma ok">Suma 0 de 20</div>
+      <div class="calidad"><span>Calidad del muestreo</span><strong id="calidad" class="num">—</strong></div>
+    </div>
+    <h3>Evidencias (opcional)</h3>
+    <p class="nota-ev" id="notaFotos">Se guardan en la carpeta de eviscerado, en una subcarpeta por fecha y lote. No van en el formato impreso.</p>
+    <div id="fotos" class="fotos"></div>
+    <input type="file" id="inCamara" accept="image/*" capture="environment" hidden>
+    <input type="file" id="inGaleria" accept="image/*" multiple hidden>
+    <div class="botones-foto">
+      <button type="button" class="btn foto-cam" id="btnCamara">📷 Tomar foto</button>
+      <button type="button" class="btn secundario" id="btnGaleria">🖼 Elegir de la galería</button>
+    </div>
+    <div id="pendFotos" class="pend" hidden></div>
+    <div class="acciones">
+      <button id="btnGuardar" class="btn primario" type="button">Guardar muestreo</button>
+      <button id="btnCancelar" class="btn secundario" type="button" hidden>Cancelar edición</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="titulo-fila">
+      <h2>Muestreos del día</h2>
+      <button id="btnDia" class="btn secundario" type="button" hidden>Imprimir todos los lotes del día</button>
+    </div>
+    <div id="resumen" class="resumen"></div>
+    <div class="tabla-cont"><table id="tabla"></table></div>
+    <div id="enlaces" class="enlaces"></div>
+  </section>
+</main>
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+<script>
+  // ================= GUARDADO SIN INTERNET (compartido) =================
+  // Independiente del resto: lo pueden incluir todas las páginas, incluso las que no usan ComunCliente.
+  function _uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function _esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function _llamar(fn, ...args) {
+    return new Promise((res, rej) => { google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); });
+  }
+
+  /** Igual que llamar, pero si el servidor no responde en `ms` lo toma como falla de red. */
+  function llamarConTiempo(fn, args, ms) {
+    if (!navigator.onLine) return Promise.reject(new Error('Sin conexión a internet'));
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('Tiempo de espera agotado: sin conexión estable')), ms || 45000);
+      _llamar(fn, ...(args || [])).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+    });
+  }
+
+  /** ¿El error fue por falta de internet (y no por un dato inválido)? */
+  function esErrorDeRed(err) {
+    const m = String((err && err.message) || err || '');
+    return !navigator.onLine || /network|red\b|http 0|connection|conexi|failed to fetch|tiempo de espera|timeout|sin conexi/i.test(m);
+  }
+
+
+  // ================= COLA SIN CONEXIÓN =================
+  // Si se va el internet al guardar, el registro (con sus fotos) se guarda en la tableta (IndexedDB)
+  // y se envía solo cuando regresa la conexión: al volver el internet, cada 30 s, o al abrir la app.
+  // El servidor no duplica registros: cada captura lleva su "clave" única y las fotos su número.
+  const Cola = {
+    _db: null,
+    procesando: false,
+
+    abrir() {
+      if (this._db) return Promise.resolve(this._db);
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('formatosCalidad', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('cola', { keyPath: 'k' });
+        req.onsuccess = () => { this._db = req.result; res(this._db); };
+        req.onerror = () => rej(req.error);
+      });
+    },
+    async _tx(modo, fn) {
+      const db = await this.abrir();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('cola', modo);
+        const st = tx.objectStore('cola');
+        const out = fn(st);
+        tx.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
+        tx.onerror = () => rej(tx.error);
+      });
+    },
+    async todos() {
+      const v = await this._tx('readonly', st => st.getAll());
+      return (v || []).sort((a, b) => a.creado - b.creado);
+    },
+    poner(it) { return this._tx('readwrite', st => st.put(it)); },
+    quitar(k) { return this._tx('readwrite', st => st.delete(k)); },
+
+    /** it = { formato, etiqueta, fn, args, fotos, subidas, id, pdfFn } */
+    async encolar(it) {
+      await this.poner(Object.assign({ k: _uid(), creado: Date.now(), fn: null, args: null, fotos: [], subidas: 0, id: null, pdfFn: null, error: '' }, it));
+      this.pintar();
+    },
+
+    async procesar() {
+      if (this.procesando || !navigator.onLine) return;
+      this.procesando = true;
+      let enviados = 0;
+      try {
+        for (const it of await this.todos()) {
+          if (it.error) continue;   // los que tuvieron error del servidor esperan a que alguien los revise
+          try {
+            if (it.fn && !it.id) {
+              const r = await llamarConTiempo(it.fn, it.args, 60000);
+              if (r && r.ok === false) { it.error = r.mensaje || 'El servidor rechazó el registro.'; await this.poner(it); continue; }
+              it.id = (r && (r.id || r.guardadoId)) || 'sin-id';
+              await this.poner(it);
+            }
+            while (it.id !== 'sin-id' && it.subidas < (it.fotos || []).length) {
+              const f = it.fotos[it.subidas];
+              const x = await llamarConTiempo('subirEvidencia', [it.formato, it.id, f.num, f.desc, f.data], 90000);
+              if (!x || !x.ok) throw new Error((x && x.mensaje) || 'No se pudo subir una foto.');
+              it.subidas++;
+              await this.poner(it);
+            }
+            if (it.pdfFn && it.id !== 'sin-id') {
+              try { await llamarConTiempo(it.pdfFn, [it.id], 120000); } catch (e) { if (esErrorDeRed(e)) throw e; }
+            }
+            await this.quitar(it.k);
+            enviados++;
+          } catch (err) {
+            if (esErrorDeRed(err)) break;          // se volvió a ir el internet: se intenta más tarde
+            it.error = err.message || String(err);  // error del servidor: queda marcado para revisarlo
+            await this.poner(it);
+          }
+        }
+      } finally {
+        this.procesando = false;
+        await this.pintar(enviados);
+      }
+    },
+
+    async pintar(enviados) {
+      let barra = document.getElementById('colaBarra');
+      if (!barra) {
+        barra = document.createElement('div');
+        barra.id = 'colaBarra';
+        barra.className = 'cola-barra';
+        document.body.appendChild(barra);
+        barra.addEventListener('click', e => {
+          if (e.target.id === 'colaEnviar') this.procesar();
+          const re = e.target.closest('[data-creint]');
+          if (re) {
+            this.todos().then(items => {
+              const it = items.find(x => x.k === re.dataset.creint);
+              if (it) { it.error = ''; this.poner(it).then(() => this.procesar()); }
+            });
+          }
+          const d = e.target.closest('[data-cdel]');
+          if (d) {
+            if (d.dataset.armed) { this.quitar(d.dataset.cdel).then(() => this.pintar()); }
+            else { d.dataset.armed = '1'; d.textContent = '¿Descartar?'; setTimeout(() => { if (d.isConnected) { delete d.dataset.armed; d.textContent = 'Descartar'; } }, 3000); }
+          }
+          if (e.target.id === 'colaVer') barra.classList.toggle('abierta');
+        });
+      }
+      let items = [];
+      try { items = await this.todos(); } catch (e) {}
+      document.body.style.paddingBottom = items.length ? '110px' : '';   // que la barra no tape el final de la página
+      if (!items.length) {
+        barra.innerHTML = enviados ? `✔ Se enviaron ${enviados} registro(s) que estaban guardados en la tableta.` : '';
+        barra.className = 'cola-barra' + (enviados ? ' ok' : '');
+        if (enviados) setTimeout(() => this.pintar(), 6000);
+        return;
+      }
+      const conError = items.filter(i => i.error).length;
+      barra.className = 'cola-barra' + (conError ? ' err' : '') + (barra.classList.contains('abierta') ? ' abierta' : '');
+      barra.innerHTML =
+        `<div class="cola-resumen"><span>📶 ${items.length} registro(s) guardado(s) en la tableta, pendiente(s) de enviar` +
+        `${navigator.onLine ? '' : ' · sin internet'}${conError ? ` · ${conError} con error` : ''}</span>` +
+        `<span><button type="button" id="colaVer">Detalle</button><button type="button" id="colaEnviar">${this.procesando ? 'Enviando…' : 'Enviar ahora'}</button></span></div>` +
+        `<div class="cola-detalle">${items.map(i => `<div class="cola-item"><span>${_esc(i.etiqueta || i.formato)}` +
+          `${(i.fotos || []).length ? ` · fotos ${i.subidas}/${i.fotos.length}` : ''}` +
+          `${i.error ? `<br><b>Error:</b> ${_esc(i.error)}` : ''}</span>` +
+          `${i.error ? `<span><button type="button" data-creint="${_esc(i.k)}">Reintentar</button><button type="button" data-cdel="${_esc(i.k)}">Descartar</button></span>` : ''}</div>`).join('')}</div>`;
+    },
+
+    init() {
+      if (!window.indexedDB) return;
+      const st = document.createElement('style');
+      st.textContent = `.cola-barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;background:#1b2430;color:#fff;border-radius:14px;padding:0;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+        .cola-barra:empty{display:none}.cola-barra.ok{background:#1e7a3c;padding:14px 16px}.cola-barra.err{background:#8a1c14}
+        .cola-resumen{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px}
+        .cola-barra button{font:inherit;font-weight:700;border:none;border-radius:10px;min-height:42px;padding:0 14px;margin-left:6px;cursor:pointer;background:#fff;color:#1b2430}
+        .cola-detalle{display:none;border-top:1px solid rgba(255,255,255,.2);padding:8px 14px 12px;max-height:40vh;overflow:auto}
+        .cola-barra.abierta .cola-detalle{display:block}.cola-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;font-size:14px}`;
+      document.head.appendChild(st);
+      window.addEventListener('online', () => this.procesar());
+      window.addEventListener('offline', () => this.pintar());
+      setInterval(() => this.procesar(), 30000);
+      this.pintar().then(() => this.procesar());
+    }
+  };
+
+  /**
+   * Guarda con respaldo: si hay internet, llama al servidor normalmente.
+   * Si no hay (o se cae a medio guardar), guarda el registro y sus fotos en la tableta y regresa { encolado: true }.
+   * opciones = { formato, etiqueta, fn, args, fotos, pdfFn }
+   */
+  async function guardarConRespaldo(o) {
+    try {
+      return { r: await llamarConTiempo(o.fn, o.args, 60000) };
+    } catch (err) {
+      if (!esErrorDeRed(err)) throw err;
+      await Cola.encolar({ formato: o.formato, etiqueta: o.etiqueta, fn: o.fn, args: o.args, fotos: o.fotos || [], pdfFn: o.pdfFn || null });
+      return { encolado: true };
+    }
+  }
+  const MSG_ENCOLADO = '📶 Sin internet: el registro quedó <b>guardado en la tableta</b> y se enviará solo cuando regrese la conexión. ' +
+    'Puedes seguir capturando. <b>No borres los datos del navegador</b>; si cierras la app, se envía la próxima vez que la abras con internet.';
+
+  Cola.init();
+</script>
+
+
+<script>
+  const $ = id => document.getElementById(id);
+  const OTRO = '__otro__';
+  let INI = null, DIA = null, MUESTRAS = [], EDIT_ID = null, aptoManual = false, timerAviso = null;
+  const MAX_FOTOS = 10;
+  let FOTOS = [];          // fotos del muestreo en captura: { data, desc }
+  let PEND = null;         // subida de fotos interrumpida: { id, lista, desde }
+  let subiendo = false;
+  let CLAVE = _uid();      // clave única de la captura (evita duplicados si se reenvía sin internet)
+
+  function gs(fn, ...args) {
+    return new Promise((res, rej) => {
+      google.script.run
+        .withSuccessHandler(res)
+        .withFailureHandler(e => rej(e instanceof Error ? e : new Error(String(e))))[fn](...args);
+    });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function aviso(msg, error) {
+    const a = $('aviso');
+    a.textContent = msg;
+    a.className = 'aviso ver' + (error ? ' error' : '');
+    clearTimeout(timerAviso);
+    timerAviso = setTimeout(() => a.className = 'aviso', error ? 6000 : 2500);
+  }
+  const dos = n => String(n).padStart(2, '0');
+  function hoy() { const d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+  function ahora() { const d = new Date(); return dos(d.getHours()) + ':' + dos(d.getMinutes()); }
+  const loteActual = () => $('lote').value.trim().toUpperCase();
+  const valor = k => { const v = parseInt($('c_' + k).value, 10); return isNaN(v) ? 0 : v; };
+  const fmt1 = v => (v == null || v === '') ? '—' : Number(v).toFixed(1);
+
+  /* ─────────── Inicio ─────────── */
+  async function iniciar() {
+    try {
+      INI = await gs('f002_inicio');
+    } catch (e) { aviso('No se pudo cargar: ' + e.message, true); return; }
+
+    $('nPiezas').textContent = INI.formato.piezas;
+    $('temp').min = INI.tempMin; $('temp').max = INI.tempMax;
+    $('especie').innerHTML = INI.especies.length
+      ? INI.especies.map(e => `<option>${esc(e)}</option>`).join('')
+      : '<option value="">Agrega especies en la hoja Catalogos</option>';
+    llenarProveedores('');
+    crearContadores();
+
+    $('fecha').value = hoy();
+    limpiarMuestreo();
+    await cargarDia();
+    $('app').classList.remove('cargando');
+  }
+
+  /* ─────────── Proveedor (lista) ─────────── */
+  function llenarProveedores(seleccion) {
+    $('proveedor').innerHTML = '<option value="">Selecciona el proveedor</option>' +
+      INI.proveedores.map(p => `<option>${esc(p)}</option>`).join('') +
+      `<option value="${OTRO}">Otro proveedor…</option>`;
+    ponerProveedor(seleccion);
+  }
+  function ponerProveedor(p) {
+    p = p || '';
+    if (p && !INI.proveedores.includes(p)) {
+      INI.proveedores.push(p);
+      INI.proveedores.sort((a, b) => a.localeCompare(b, 'es'));
+      return llenarProveedores(p);
+    }
+    $('proveedor').value = p;
+    $('provNuevo').hidden = true;
+    $('provNuevo').value = '';
+  }
+  function proveedorActual() {
+    return $('proveedor').value === OTRO ? $('provNuevo').value.trim() : $('proveedor').value;
+  }
+
+  /* ─────────── Contadores ─────────── */
+  function crearContadores() {
+    const n = INI.formato.piezas;
+    const items = INI.defectos.concat([{ k: 'apto', t: 'Apto' }]);
+    $('contadores').innerHTML = items.map(x => `
+      <div class="contador${x.k === 'apto' ? ' apto' : ''}">
+        <span>${esc(x.t)}</span>
+        <div class="ctrl">
+          <button type="button" data-k="${x.k}" data-d="-1" aria-label="Restar una pieza a ${esc(x.t)}">−</button>
+          <input type="number" id="c_${x.k}" data-k="${x.k}" min="0" max="${n}" step="1" value="0"
+                 inputmode="numeric" aria-label="${esc(x.t)}">
+          <button type="button" data-k="${x.k}" data-d="1" aria-label="Sumar una pieza a ${esc(x.t)}">+</button>
+        </div>
+      </div>`).join('');
+
+    if (INI.exigirSuma) {
+      $('c_apto').readOnly = true;
+      document.querySelectorAll('.contador.apto button').forEach(b => b.disabled = true);
+    }
+    $('contadores').addEventListener('click', e => {
+      const b = e.target.closest('button[data-d]');
+      if (!b) return;
+      $('c_' + b.dataset.k).value = Math.min(n, Math.max(0, valor(b.dataset.k) + Number(b.dataset.d)));
+      if (b.dataset.k === 'apto') aptoManual = true;
+      recalcular();
+    });
+    $('contadores').addEventListener('input', e => {
+      if (!e.target.dataset.k) return;
+      if (e.target.dataset.k === 'apto') aptoManual = true;
+      recalcular();
+    });
+    $('contadores').addEventListener('focusin', e => { if (e.target.select) e.target.select(); });
+  }
+
+  function recalcular() {
+    const n = INI.formato.piezas;
+    const def = INI.defectos.reduce((s, x) => s + valor(x.k), 0);
+    if (INI.exigirSuma || !aptoManual) $('c_apto').value = Math.max(0, n - def);
+    const apto = valor('apto'), suma = def + apto;
+    const ok = def <= n && (INI.exigirSuma ? suma === n : apto <= n);
+    $('suma').textContent = def > n
+      ? `Los defectos suman ${def}; la muestra es de ${n}`
+      : `Suma ${suma} de ${n}`;
+    $('suma').className = 'suma ' + (ok ? 'ok' : 'err');
+    $('calidad').textContent = (apto / n * 100).toFixed(1) + ' %';
+  }
+
+  /* ─────────── Día y lote ─────────── */
+  async function cargarDia() {
+    try { pintar(await gs('f002_listarDia', $('fecha').value)); }
+    catch (e) { aviso(e.message, true); }
+  }
+
+  function elegirLote(lote) {
+    $('lote').value = lote;
+    const g = DIA && DIA.lotes.find(x => x.lote === lote);
+    if (g && g.proveedor) ponerProveedor(g.proveedor);
+    pintarTabla();
+  }
+
+  /* ─────────── Guardar / editar / eliminar ─────────── */
+  async function guardar() {
+    const m = {
+      id: EDIT_ID || '',
+      fecha: $('fecha').value,
+      lote: loteActual(),
+      proveedor: proveedorActual(),
+      hora: $('hora').value,
+      especie: $('especie').value,
+      temperatura: $('temp').value
+    };
+    INI.defectos.forEach(x => m[x.k] = valor(x.k));
+    m.apto = valor('apto');
+
+    if (!m.lote) { $('lote').focus(); return aviso('Captura el lote.', true); }
+    if (!m.proveedor) {
+      ($('proveedor').value === OTRO ? $('provNuevo') : $('proveedor')).focus();
+      return aviso('Selecciona el proveedor.', true);
+    }
+    if (!m.hora) { $('hora').focus(); return aviso('Captura la hora del muestreo.', true); }
+    if (m.temperatura === '') { $('temp').focus(); return aviso('Captura la temperatura.', true); }
+
+    if (subiendo) return aviso('Espera a que terminen de subirse las fotos.', true);
+    const b = $('btnGuardar');
+    b.disabled = true; b.textContent = 'Guardando…';
+    const editado = !!EDIT_ID;
+    // Si se edita un muestreo que ya tiene fotos, las nuevas siguen la numeración.
+    const previas = editado ? ((MUESTRAS.find(x => x.id === EDIT_ID) || {}).fotos || 0) : 0;
+    if (!m.id) m.clave = CLAVE;
+    const etiquetaCola = 'FOR-CAL-002 · Lote ' + m.lote + ' · ' + m.hora + ' · ' + m.especie;
+    let r;
+    try {
+      // Si no hay internet, el muestreo y sus fotos se guardan en la tableta y se envían después
+      const g = await guardarConRespaldo({ formato: '002', etiqueta: etiquetaCola, fn: 'f002_guardar', args: [m],
+        fotos: FOTOS.map((f, i) => ({ num: previas + i + 1, desc: f.desc, data: f.data })) });
+      if (g.encolado) {
+        FOTOS = []; pintarFotos(); limpiarMuestreo();
+        b.disabled = false; b.textContent = 'Guardar muestreo';
+        aviso('Sin internet: el muestreo quedó guardado en la tableta y se enviará solo cuando regrese la conexión.');
+        return;
+      }
+      r = g.r;
+    } catch (e) {
+      aviso(e.message, true);
+      b.disabled = false;
+      b.textContent = EDIT_ID ? 'Guardar cambios' : 'Guardar muestreo';
+      return;
+    }
+    // El muestreo ya quedó guardado: se limpia la captura y luego se suben las fotos.
+    const lista = FOTOS.map((f, i) => ({ num: previas + i + 1, desc: f.desc, data: f.data }));
+    FOTOS = [];
+    pintarFotos();
+    ponerProveedor(m.proveedor);
+    limpiarMuestreo();
+    pintar(r);
+    if (lista.length && r.guardadoId) {
+      const ev = await subirFotos(r.guardadoId, lista, 0, etiquetaCola);
+      await cargarDia();
+      if (ev.encolado) aviso('Se fue el internet: las fotos que faltan quedaron en la tableta y se enviarán solas.');
+      else if (ev.error) aviso('El muestreo se guardó, pero faltaron fotos por subir.', true);
+      else aviso((editado ? 'Muestreo actualizado' : 'Muestreo guardado') + ' con ' + lista.length + ' foto(s)');
+    } else {
+      aviso(editado ? 'Muestreo actualizado' : 'Muestreo guardado');
+    }
+    b.disabled = false;
+    b.textContent = EDIT_ID ? 'Guardar cambios' : 'Guardar muestreo';
+  }
+
+  /* ─────────── Evidencias (fotos) ─────────── */
+  function comprimir(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        res(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen ' + file.name)); };
+      img.src = url;
+    });
+  }
+  function pintarFotos() {
+    $('fotos').innerHTML = FOTOS.map((f, i) => `
+      <div class="foto">
+        <img src="${f.data}" alt="Foto ${i + 1}">
+        <div class="pie">
+          <div>Foto ${i + 1}<button type="button" class="quitar" data-fdel="${i}">Quitar</button></div>
+          <input data-fdesc="${i}" maxlength="60" placeholder="Descripción (opcional)" value="${esc(f.desc)}">
+        </div>
+      </div>`).join('');
+    const lleno = FOTOS.length >= MAX_FOTOS;
+    $('btnCamara').disabled = $('btnGaleria').disabled = lleno;
+    $('btnCamara').textContent = lleno ? `Máximo ${MAX_FOTOS} fotos` : '📷 Tomar foto';
+    $('btnGaleria').textContent = lleno ? `Máximo ${MAX_FOTOS} fotos` : '🖼 Elegir de la galería';
+  }
+  async function agregarFotos(e) {
+    const archivos = [...e.target.files].slice(0, MAX_FOTOS - FOTOS.length);
+    e.target.value = '';
+    if (!archivos.length) return;
+    $('btnCamara').disabled = $('btnGaleria').disabled = true;
+    $('btnGaleria').textContent = 'Procesando…';
+    for (const f of archivos) {
+      try { FOTOS.push({ data: await comprimir(f), desc: '' }); }
+      catch (err) { aviso(err.message, true); }
+    }
+    pintarFotos();
+  }
+  // Sube las fotos una por una; si falla una, se puede reintentar desde ahí sin duplicar.
+  async function subirFotos(id, lista, desde, etiqueta) {
+    subiendo = true;
+    $('pendFotos').hidden = true;
+    let res = { total: lista.length };
+    for (let i = desde; i < lista.length; i++) {
+      $('btnGuardar').disabled = true;
+      $('btnGuardar').textContent = `Subiendo foto ${i + 1} de ${lista.length}…`;
+      try {
+        const x = await llamarConTiempo('subirEvidencia', ['002', id, lista[i].num, lista[i].desc, lista[i].data], 90000);
+        if (!x || !x.ok) throw new Error((x && x.mensaje) || 'error desconocido');
+      } catch (err) {
+        if (esErrorDeRed(err)) {
+          // Sin internet: las fotos que faltan se guardan en la tableta y se envían solas después
+          await Cola.encolar({ formato: '002', etiqueta: etiqueta || 'FOR-CAL-002 · fotos', id, fotos: lista, subidas: i });
+          PEND = null;
+          res = { encolado: true, subidas: i, total: lista.length };
+          break;
+        }
+        PEND = { id, lista, desde: i, etiqueta };
+        $('pendFotos').innerHTML = `Se subieron ${i} de ${lista.length} fotos (${esc(err.message)}). No cierres esta página.` +
+          '<button type="button" id="btnReintentar">Reintentar fotos</button>';
+        $('pendFotos').hidden = false;
+        res = { error: err.message, subidas: i, total: lista.length };
+        break;
+      }
+    }
+    if (!res.error && !res.encolado) PEND = null;
+    subiendo = false;
+    $('btnGuardar').disabled = false;
+    $('btnGuardar').textContent = EDIT_ID ? 'Guardar cambios' : 'Guardar muestreo';
+    return res;
+  }
+
+  function limpiarMuestreo() {
+    EDIT_ID = null; aptoManual = false;
+    CLAVE = _uid();
+    $('hora').value = ahora();
+    $('temp').value = '';
+    INI.defectos.forEach(x => $('c_' + x.k).value = 0);
+    $('c_apto').value = INI.formato.piezas;
+    $('tituloMuestreo').textContent = 'Nuevo muestreo';
+    $('notaFotos').textContent = 'Se guardan en la carpeta de eviscerado, en una subcarpeta por fecha y lote. No van en el formato impreso.';
+    $('btnGuardar').textContent = 'Guardar muestreo';
+    $('btnCancelar').hidden = true;
+    recalcular();
+    pintarTabla();
+  }
+
+  function editar(id) {
+    const r = MUESTRAS.find(x => x.id === id);
+    if (!r) return;
+    EDIT_ID = id; aptoManual = true;
+    $('lote').value = r.lote;
+    ponerProveedor(r.proveedor);
+    $('hora').value = r.hora;
+    if (![...$('especie').options].some(o => o.value === r.especie))
+      $('especie').insertAdjacentHTML('beforeend', `<option>${esc(r.especie)}</option>`);
+    $('especie').value = r.especie;
+    $('temp').value = r.temperatura;
+    INI.defectos.forEach(x => $('c_' + x.k).value = r[x.k]);
+    $('c_apto').value = r.apto;
+    $('tituloMuestreo').textContent = `Editando muestreo de las ${r.hora} (lote ${r.lote})`;
+    $('notaFotos').textContent = r.fotos
+      ? `Este muestreo ya tiene ${r.fotos} foto(s); las que agregues se suman a la misma carpeta.`
+      : 'Se guardan en la carpeta de eviscerado, en una subcarpeta por fecha y lote. No van en el formato impreso.';
+    $('btnGuardar').textContent = 'Guardar cambios';
+    $('btnCancelar').hidden = false;
+    recalcular();
+    pintarTabla();
+    $('secMuestreo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function eliminar(boton, id) {
+    if (!boton.classList.contains('confirmar')) {
+      boton.classList.add('confirmar');
+      boton.textContent = '¿Eliminar?';
+      setTimeout(() => { boton.classList.remove('confirmar'); boton.textContent = 'Eliminar'; }, 3000);
+      return;
+    }
+    boton.disabled = true;
+    try {
+      const r = await gs('f002_eliminar', id);
+      if (EDIT_ID === id) limpiarMuestreo();
+      pintar(r);
+      aviso('Muestreo eliminado');
+    } catch (e) { aviso(e.message, true); boton.disabled = false; }
+  }
+
+  async function formato(boton, lote) {
+    const txt = boton.textContent;
+    boton.disabled = true; boton.textContent = 'Generando…';
+    try {
+      const r = await gs('f002_generarFormato', $('fecha').value, lote);
+      $('enlaces').innerHTML = (lote ? `<span>Formato del lote <strong>${esc(lote)}</strong>:</span>`
+                                     : `<span>Formato con <strong>todos los lotes</strong> del día:</span>`) +
+        `<a href="${esc(r.pdf)}" target="_blank" rel="noopener">Descargar PDF</a>` +
+        `<a href="${esc(r.hoja)}" target="_blank" rel="noopener">Abrir en la hoja de cálculo</a>`;
+      $('enlaces').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      aviso('Formato generado');
+    } catch (e) { aviso(e.message, true); }
+    finally { boton.disabled = false; boton.textContent = txt; }
+  }
+
+  /* ─────────── Pintar ─────────── */
+  function pintar(r) {
+    DIA = r;
+    MUESTRAS = r.muestras || [];
+    // La etiqueta empieza con el lote: algunos navegadores solo muestran la etiqueta.
+    $('dlLotes').innerHTML = r.lotes.map(l =>
+      `<option value="${esc(l.lote)}" label="${esc(l.lote + ' · ' + l.proveedor + ' · ' + l.n + (l.n === 1 ? ' muestreo' : ' muestreos'))}"></option>`).join('');
+    $('btnDia').hidden = !r.lotes.length;
+    const s = r.resumen;
+    $('resumen').innerHTML = s.n
+      ? `<strong>${s.n}</strong> ${s.n === 1 ? 'muestreo' : 'muestreos'} en <strong>${r.lotes.length}</strong> ` +
+        `${r.lotes.length === 1 ? 'lote' : 'lotes'} · <strong>${s.piezas}</strong> piezas revisadas · ` +
+        `calidad del día <strong>${fmt1(s.calidad)} %</strong>`
+      : '';
+    pintarTabla();
+  }
+
+  function pintarTabla() {
+    const t = $('tabla');
+    if (!DIA) return;
+    if (!MUESTRAS.length) {
+      t.innerHTML = '<tr><td class="vacio izq">No hay muestreos en esta fecha. El primero que guardes aparecerá aquí.</td></tr>';
+      return;
+    }
+    const NCOL = 3 + INI.defectos.length + 3;
+    const cab = ['Hora', 'Especie', 'Temp. °C'].concat(INI.defectos.map(x => x.t)).concat(['Apto', 'Calidad %', '']);
+    const actual = loteActual();
+
+    const fila = r => `
+      <tr class="${r.id === EDIT_ID ? 'editando' : ''}">
+        <td>${esc(r.hora)}</td>
+        <td class="izq">${esc(r.especie)}</td>
+        <td>${fmt1(r.temperatura)}</td>
+        ${INI.defectos.map(x => `<td>${r[x.k]}</td>`).join('')}
+        <td><strong>${r.apto}</strong></td>
+        <td>${fmt1(r.calidad)}</td>
+        <td class="acc">
+          ${r.fotos ? `<span class="nfotos">📷 ${r.fotos}</span>` : ''}
+          <button type="button" data-ed="${esc(r.id)}">Editar</button>
+          <button type="button" data-del="${esc(r.id)}">Eliminar</button>
+        </td>
+      </tr>`;
+
+    const grupos = DIA.lotes.map(g => {
+      const ms = MUESTRAS.filter(r => r.lote === g.lote);
+      return `
+      <tbody>
+        <tr class="grupo${g.lote === actual ? ' actual' : ''}">
+          <td colspan="${NCOL}">
+            <span class="nombre">Lote ${esc(g.lote)}</span>
+            <span class="datos">${esc(g.proveedor)} · ${g.n} ${g.n === 1 ? 'muestreo' : 'muestreos'}</span>
+            <span class="acc">
+              ${g.lote === actual ? '' : `<button type="button" data-sel="${esc(g.lote)}">Capturar en este lote</button>`}
+              <button type="button" data-fmt="${esc(g.lote)}">Formato para imprimir</button>
+              ${g.carpetaFotos ? `<a href="${esc(g.carpetaFotos)}" target="_blank" rel="noopener"><button type="button">Ver fotos del lote</button></a>` : ''}
+            </span>
+          </td>
+        </tr>
+        ${ms.map(fila).join('')}
+        <tr class="subtotal">
+          <td colspan="3" class="izq">Total lote ${esc(g.lote)}</td>
+          ${INI.defectos.map(x => `<td>${g.defectos[x.k]}</td>`).join('')}
+          <td>${g.apto}</td><td>${fmt1(g.calidad)}</td><td></td>
+        </tr>
+      </tbody>`;
+    }).join('');
+
+    const s = DIA.resumen;
+    t.innerHTML =
+      '<thead><tr>' + cab.map((c, i) => `<th class="${i === 1 ? 'izq' : ''}">${esc(c)}</th>`).join('') + '</tr></thead>' +
+      grupos +
+      (DIA.lotes.length > 1
+        ? '<tfoot><tr><td colspan="3" class="izq">Total del día</td>' +
+          INI.defectos.map(x => `<td>${s.defectos[x.k]}</td>`).join('') +
+          `<td>${s.apto}</td><td>${fmt1(s.calidad)}</td><td></td></tr></tfoot>`
+        : '');
+  }
+
+  /* ─────────── Eventos ─────────── */
+  $('fecha').addEventListener('change', () => { $('enlaces').innerHTML = ''; limpiarMuestreo(); cargarDia(); });
+  $('lote').addEventListener('change', () => { if (EDIT_ID) limpiarMuestreo(); elegirLote(loteActual()); });
+  $('proveedor').addEventListener('change', () => {
+    const otro = $('proveedor').value === OTRO;
+    $('provNuevo').hidden = !otro;
+    if (otro) $('provNuevo').focus();
+  });
+  $('btnGuardar').addEventListener('click', guardar);
+  $('btnDia').addEventListener('click', () => formato($('btnDia'), ''));
+  $('btnCancelar').addEventListener('click', () => { FOTOS = []; pintarFotos(); limpiarMuestreo(); });
+  $('btnCamara').addEventListener('click', () => $('inCamara').click());
+  $('btnGaleria').addEventListener('click', () => $('inGaleria').click());
+  $('inCamara').addEventListener('change', agregarFotos);
+  $('inGaleria').addEventListener('change', agregarFotos);
+  $('fotos').addEventListener('input', e => { const i = e.target.dataset.fdesc; if (i !== undefined) FOTOS[+i].desc = e.target.value; });
+  $('fotos').addEventListener('click', e => {
+    const b = e.target.closest('[data-fdel]');
+    if (b) { FOTOS.splice(+b.dataset.fdel, 1); pintarFotos(); }
+  });
+  $('pendFotos').addEventListener('click', async e => {
+    if (e.target.id !== 'btnReintentar' || !PEND || subiendo) return;
+    const ev = await subirFotos(PEND.id, PEND.lista, PEND.desde, PEND.etiqueta);
+    await cargarDia();
+    aviso(ev.error ? 'Todavía faltan fotos por subir.' : 'Fotos subidas', !!ev.error);
+  });
+  $('tabla').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.ed) editar(b.dataset.ed);
+    else if (b.dataset.del) eliminar(b, b.dataset.del);
+    else if (b.dataset.sel) { if (EDIT_ID) limpiarMuestreo(); elegirLote(b.dataset.sel); $('secMuestreo').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else if (b.dataset.fmt) formato(b, b.dataset.fmt);
+  });
+
+  pintarFotos();
+  iniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a3191f">
+<link rel="icon" href="icono-192.png">
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<meta charset="UTF-8">
+<title>FOR-CAL-030 · Evaluación de producto terminado</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #eef1f4;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #5d6875;
+    --line: #d7dde4;
+    --brand: #a3191f;
+    --accent: #1f5fa0;
+    --accent-soft: #e6eff9;
+    --ok: #1e7a3c;
+    --ok-soft: #e4f3e8;
+    --bad: #b42318;
+    --bad-soft: #fdebe9;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Roboto, 'Segoe UI', Arial, sans-serif; font-size: 17px; }
+
+  /* Encabezado */
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .volver { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
+  .logo { font-style: italic; font-weight: 800; background: #fff; color: var(--brand); border-radius: 999px; padding: 3px 14px; font-size: 20px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; min-width: 220px; font-weight: 600; }
+  .codigo { font-size: 14px; opacity: .9; white-space: nowrap; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 18px; margin: 0 0 14px; }
+  .nota { font-size: 14px; color: var(--muted); margin: -6px 0 12px; line-height: 1.45; }
+
+  /* Rejillas */
+  .grid { display: grid; gap: 12px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .mt { margin-top: 12px; }
+
+  /* Campos */
+  label.f, .lbl { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .lbl { margin-bottom: 6px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: #fff; border: 1.5px solid #c3cbd4; border-radius: 10px; padding: 10px 12px; min-height: 50px; width: 100%; }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input[readonly] { background: #f2f4f6; color: var(--muted); }
+  input.grande { font-size: 24px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+  .invalid { border-color: var(--bad) !important; background: var(--bad-soft); }
+  input.fuera { border-color: var(--bad) !important; background: var(--bad-soft); color: var(--bad); }
+
+  /* Botones de opción */
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; border-radius: 12px; }
+  .seg button { flex: 1; min-height: 54px; border-radius: 12px; border: 1.5px solid #c3cbd4; background: #fff; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; padding: 6px 10px; }
+  .seg button small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+  .seg button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .seg button.on.si { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+  .seg button.on.no { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+  .seg.invalid { outline: 2px solid var(--bad); outline-offset: 3px; background: transparent; }
+  .rango { margin-top: 10px; font-size: 14px; color: var(--accent); }
+
+  /* Tarjetas de renglón (tarimas, muestras…) */
+  .tarima { border: 1.5px solid var(--line); border-left: 6px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fbfcfd; }
+  .tarima.alerta, .tarima.rechazo { border-left-color: var(--bad); }
+  .tarima.aceptada { border-left-color: var(--ok); }
+  .t-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
+  .t-head b { font-size: 17px; }
+  .temp { display: flex; gap: 6px; }
+  .temp input { flex: 1; }
+  .pm { min-width: 52px; border-radius: 10px; border: 1.5px solid #c3cbd4; background: #fff; font: inherit; font-size: 20px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .resultado { min-height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; letter-spacing: .5px; background: #f2f4f6; color: var(--muted); }
+  .resultado.ok { background: var(--ok-soft); color: var(--ok); }
+  .resultado.bad { background: var(--bad-soft); color: var(--bad); }
+
+  /* Botones */
+  .btn { min-height: 52px; border-radius: 12px; border: none; font: inherit; font-weight: 700; cursor: pointer; padding: 0 18px; }
+  .btn.add { width: 100%; background: #fff; border: 1.5px dashed var(--accent); color: var(--accent); }
+  .btn.cam { width: 100%; background: var(--accent); color: #fff; }
+  .btn.cam:disabled, .btn.add:disabled { opacity: .5; cursor: default; }
+  .btn.del { min-height: 42px; background: #fff; color: var(--bad); border: 1px solid #f0c4bf; font-weight: 600; font-size: 15px; padding: 0 12px; }
+  .btn.main { width: 100%; min-height: 62px; font-size: 19px; background: var(--ok); color: #fff; }
+  .btn.main:disabled { background: #8f9a94; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--muted); font-weight: 600; font-size: 15px; margin-top: 8px; width: 100%; }
+
+  /* Resumen y mensajes */
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .resumen div { background: #f2f4f6; border-radius: 12px; padding: 10px; text-align: center; }
+  .resumen b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .resumen span { font-size: 13px; color: var(--muted); }
+  .resumen .malo { background: var(--bad-soft); color: var(--bad); }
+  .resumen .malo span { color: var(--bad); }
+  .msg { margin-top: 12px; padding: 12px 14px; border-radius: 12px; display: none; line-height: 1.5; }
+  .msg.ok { display: block; background: var(--ok-soft); color: var(--ok); }
+  .msg.err { display: block; background: var(--bad-soft); color: var(--bad); }
+  .msg a { color: inherit; font-weight: 700; }
+  .msg button { margin-top: 8px; min-height: 46px; border-radius: 10px; border: none; background: var(--bad); color: #fff; font: inherit; font-weight: 700; padding: 0 16px; cursor: pointer; }
+
+  /* Evidencias */
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .fotos:empty { display: none; }
+  .foto { border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: #fbfcfd; }
+  .foto img { width: 100%; height: 150px; object-fit: cover; display: block; background: #e9edf1; }
+  .foto .pie { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .foto .pie div { display: flex; align-items: center; justify-content: space-between; }
+  .foto input { min-height: 44px; font-size: 15px; }
+  .botones-foto { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Lista de registros */
+  .dia { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .dia label { flex: 0 1 260px; }
+  .dia .btn, .lista .btn { min-height: 50px; display: inline-flex; align-items: center; text-decoration: none; background: var(--accent-soft); color: var(--accent); font-size: 15px; }
+  .lista .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .lista .item:last-child { border-bottom: none; }
+  .lista .txt { flex: 1; min-width: 220px; }
+  .lista small { display: block; color: var(--muted); margin-top: 2px; }
+  .lista small.alerta { color: var(--bad); }
+  .vacio { color: var(--muted); font-size: 15px; }
+
+  /* Menú de inicio */
+  .formatos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .formato { display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--brand); border-radius: 14px; padding: 18px; color: var(--ink); text-decoration: none; min-height: 96px; }
+  .formato:active { background: #f6f7f9; }
+  .formato .ico { font-size: 34px; }
+  .formato b { display: block; font-size: 18px; }
+  .formato small { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; }
+  .formato .cod { font-size: 13px; font-weight: 700; color: var(--brand); letter-spacing: .3px; }
+
+  @media (max-width: 900px) { .g4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .g3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .g4, .g3, .g2, .botones-foto { grid-template-columns: 1fr; } }
+</style>
+
+<style>
+  .nombre-pdf { margin-top: 12px; font-size: 14px; color: var(--muted); word-break: break-all; }
+  .nombre-pdf b { color: var(--ink); font-family: Consolas, 'Roboto Mono', monospace; font-size: 13px; }
+  input.na { background: #f2f4f6; color: var(--muted); text-align: center; }
+  .figura { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fbfcfd; }
+  .figura h3 { margin: 0 0 2px; font-size: 16px; }
+  .figura .pie-fig { font-size: 14px; color: var(--muted); font-style: italic; margin-bottom: 10px; }
+  .figura .fotos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .figura .foto img { height: 120px; }
+  .figura .foto .pie div { font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="volver" href="./index.html" target="_top">← Formatos</a>
+  <h1>Evaluación de producto terminado</h1>
+  <span class="codigo">FOR-CAL-030 · Rev. 00</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Datos del reporte</h2>
+    <div class="grid g3">
+      <label class="f">Fecha del reporte<input type="date" id="fecha"></label>
+      <label class="f">Fecha de producción (opcional)<input type="date" id="fechaProd"></label>
+      <div>
+        <label class="f">Producto<select id="prodSel"><option value="">Cargando…</option></select></label>
+        <input id="prodNuevo" class="mt" placeholder="Ej. Frijol con elote 420g" autocomplete="off" hidden>
+      </div>
+    </div>
+    <div class="grid g3 mt">
+      <label class="f">Nombre del producto en las figuras<input id="corto" autocomplete="off" placeholder="Ej. frijol c/elote"></label>
+      <div>
+        <div class="lbl">¿Mide masa drenada?</div>
+        <div class="seg" id="segDrenada">
+          <button type="button" data-v="Sí">Sí</button><button type="button" data-v="No">No (NA)</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl">¿Mide °Brix?</div>
+        <div class="seg" id="segBrix">
+          <button type="button" data-v="Sí">Sí</button><button type="button" data-v="No">No (NA)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Muestras</h2>
+    <div id="muestras"></div>
+    <button type="button" class="btn add" id="btnAdd">+ Agregar muestra</button>
+  </section>
+
+  <section class="card">
+    <h2>Evidencias fotográficas</h2>
+    <p class="nota">Cada grupo es una figura del reporte. Solo aparecen en el PDF las figuras que tengan fotos; se numeran solas (Fig. 1, Fig. 2…).</p>
+    <div id="figuras"></div>
+    <input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="inGal" accept="image/*" multiple hidden>
+  </section>
+
+  <section class="card">
+    <h2>Cierre</h2>
+    <label class="f">Observaciones generales (opcional)<textarea id="obs" rows="2"></textarea></label>
+    <div class="grid g2 mt">
+      <label class="f">Elaboró (aparece en la firma)<input id="elaboro" autocomplete="name" placeholder="Ej. Lic. Nombre Apellido"></label>
+      <label class="f">Clave del lote para el nombre del PDF<input id="claveLote" autocomplete="off" placeholder="Se toma del lote, ej. 26KJ"></label>
+    </div>
+    <div class="nombre-pdf">Nombre del PDF: <b id="nombrePdf">—</b></div>
+  </section>
+
+  <section class="card">
+    <div class="resumen" id="resumen"></div>
+    <button type="button" class="btn main" id="btnGuardar">Guardar y generar reporte</button>
+    <button type="button" class="btn ghost" id="btnDescartar">Descartar captura</button>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Reportes del día</h2>
+    <div class="dia"><label class="f">Fecha del reporte<input type="date" id="fechaLista"></label></div>
+    <div class="lista mt" id="lista"></div>
+  </section>
+</main>
+
+<script>
+  // ================= GUARDADO SIN INTERNET (compartido) =================
+  // Independiente del resto: lo pueden incluir todas las páginas, incluso las que no usan ComunCliente.
+  function _uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function _esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function _llamar(fn, ...args) {
+    return new Promise((res, rej) => { google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); });
+  }
+
+  /** Igual que llamar, pero si el servidor no responde en `ms` lo toma como falla de red. */
+  function llamarConTiempo(fn, args, ms) {
+    if (!navigator.onLine) return Promise.reject(new Error('Sin conexión a internet'));
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('Tiempo de espera agotado: sin conexión estable')), ms || 45000);
+      _llamar(fn, ...(args || [])).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+    });
+  }
+
+  /** ¿El error fue por falta de internet (y no por un dato inválido)? */
+  function esErrorDeRed(err) {
+    const m = String((err && err.message) || err || '');
+    return !navigator.onLine || /network|red\b|http 0|connection|conexi|failed to fetch|tiempo de espera|timeout|sin conexi/i.test(m);
+  }
+
+
+  // ================= COLA SIN CONEXIÓN =================
+  // Si se va el internet al guardar, el registro (con sus fotos) se guarda en la tableta (IndexedDB)
+  // y se envía solo cuando regresa la conexión: al volver el internet, cada 30 s, o al abrir la app.
+  // El servidor no duplica registros: cada captura lleva su "clave" única y las fotos su número.
+  const Cola = {
+    _db: null,
+    procesando: false,
+
+    abrir() {
+      if (this._db) return Promise.resolve(this._db);
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('formatosCalidad', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('cola', { keyPath: 'k' });
+        req.onsuccess = () => { this._db = req.result; res(this._db); };
+        req.onerror = () => rej(req.error);
+      });
+    },
+    async _tx(modo, fn) {
+      const db = await this.abrir();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('cola', modo);
+        const st = tx.objectStore('cola');
+        const out = fn(st);
+        tx.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
+        tx.onerror = () => rej(tx.error);
+      });
+    },
+    async todos() {
+      const v = await this._tx('readonly', st => st.getAll());
+      return (v || []).sort((a, b) => a.creado - b.creado);
+    },
+    poner(it) { return this._tx('readwrite', st => st.put(it)); },
+    quitar(k) { return this._tx('readwrite', st => st.delete(k)); },
+
+    /** it = { formato, etiqueta, fn, args, fotos, subidas, id, pdfFn } */
+    async encolar(it) {
+      await this.poner(Object.assign({ k: _uid(), creado: Date.now(), fn: null, args: null, fotos: [], subidas: 0, id: null, pdfFn: null, error: '' }, it));
+      this.pintar();
+    },
+
+    async procesar() {
+      if (this.procesando || !navigator.onLine) return;
+      this.procesando = true;
+      let enviados = 0;
+      try {
+        for (const it of await this.todos()) {
+          if (it.error) continue;   // los que tuvieron error del servidor esperan a que alguien los revise
+          try {
+            if (it.fn && !it.id) {
+              const r = await llamarConTiempo(it.fn, it.args, 60000);
+              if (r && r.ok === false) { it.error = r.mensaje || 'El servidor rechazó el registro.'; await this.poner(it); continue; }
+              it.id = (r && (r.id || r.guardadoId)) || 'sin-id';
+              await this.poner(it);
+            }
+            while (it.id !== 'sin-id' && it.subidas < (it.fotos || []).length) {
+              const f = it.fotos[it.subidas];
+              const x = await llamarConTiempo('subirEvidencia', [it.formato, it.id, f.num, f.desc, f.data], 90000);
+              if (!x || !x.ok) throw new Error((x && x.mensaje) || 'No se pudo subir una foto.');
+              it.subidas++;
+              await this.poner(it);
+            }
+            if (it.pdfFn && it.id !== 'sin-id') {
+              try { await llamarConTiempo(it.pdfFn, [it.id], 120000); } catch (e) { if (esErrorDeRed(e)) throw e; }
+            }
+            await this.quitar(it.k);
+            enviados++;
+          } catch (err) {
+            if (esErrorDeRed(err)) break;          // se volvió a ir el internet: se intenta más tarde
+            it.error = err.message || String(err);  // error del servidor: queda marcado para revisarlo
+            await this.poner(it);
+          }
+        }
+      } finally {
+        this.procesando = false;
+        await this.pintar(enviados);
+      }
+    },
+
+    async pintar(enviados) {
+      let barra = document.getElementById('colaBarra');
+      if (!barra) {
+        barra = document.createElement('div');
+        barra.id = 'colaBarra';
+        barra.className = 'cola-barra';
+        document.body.appendChild(barra);
+        barra.addEventListener('click', e => {
+          if (e.target.id === 'colaEnviar') this.procesar();
+          const re = e.target.closest('[data-creint]');
+          if (re) {
+            this.todos().then(items => {
+              const it = items.find(x => x.k === re.dataset.creint);
+              if (it) { it.error = ''; this.poner(it).then(() => this.procesar()); }
+            });
+          }
+          const d = e.target.closest('[data-cdel]');
+          if (d) {
+            if (d.dataset.armed) { this.quitar(d.dataset.cdel).then(() => this.pintar()); }
+            else { d.dataset.armed = '1'; d.textContent = '¿Descartar?'; setTimeout(() => { if (d.isConnected) { delete d.dataset.armed; d.textContent = 'Descartar'; } }, 3000); }
+          }
+          if (e.target.id === 'colaVer') barra.classList.toggle('abierta');
+        });
+      }
+      let items = [];
+      try { items = await this.todos(); } catch (e) {}
+      document.body.style.paddingBottom = items.length ? '110px' : '';   // que la barra no tape el final de la página
+      if (!items.length) {
+        barra.innerHTML = enviados ? `✔ Se enviaron ${enviados} registro(s) que estaban guardados en la tableta.` : '';
+        barra.className = 'cola-barra' + (enviados ? ' ok' : '');
+        if (enviados) setTimeout(() => this.pintar(), 6000);
+        return;
+      }
+      const conError = items.filter(i => i.error).length;
+      barra.className = 'cola-barra' + (conError ? ' err' : '') + (barra.classList.contains('abierta') ? ' abierta' : '');
+      barra.innerHTML =
+        `<div class="cola-resumen"><span>📶 ${items.length} registro(s) guardado(s) en la tableta, pendiente(s) de enviar` +
+        `${navigator.onLine ? '' : ' · sin internet'}${conError ? ` · ${conError} con error` : ''}</span>` +
+        `<span><button type="button" id="colaVer">Detalle</button><button type="button" id="colaEnviar">${this.procesando ? 'Enviando…' : 'Enviar ahora'}</button></span></div>` +
+        `<div class="cola-detalle">${items.map(i => `<div class="cola-item"><span>${_esc(i.etiqueta || i.formato)}` +
+          `${(i.fotos || []).length ? ` · fotos ${i.subidas}/${i.fotos.length}` : ''}` +
+          `${i.error ? `<br><b>Error:</b> ${_esc(i.error)}` : ''}</span>` +
+          `${i.error ? `<span><button type="button" data-creint="${_esc(i.k)}">Reintentar</button><button type="button" data-cdel="${_esc(i.k)}">Descartar</button></span>` : ''}</div>`).join('')}</div>`;
+    },
+
+    init() {
+      if (!window.indexedDB) return;
+      const st = document.createElement('style');
+      st.textContent = `.cola-barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;background:#1b2430;color:#fff;border-radius:14px;padding:0;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+        .cola-barra:empty{display:none}.cola-barra.ok{background:#1e7a3c;padding:14px 16px}.cola-barra.err{background:#8a1c14}
+        .cola-resumen{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px}
+        .cola-barra button{font:inherit;font-weight:700;border:none;border-radius:10px;min-height:42px;padding:0 14px;margin-left:6px;cursor:pointer;background:#fff;color:#1b2430}
+        .cola-detalle{display:none;border-top:1px solid rgba(255,255,255,.2);padding:8px 14px 12px;max-height:40vh;overflow:auto}
+        .cola-barra.abierta .cola-detalle{display:block}.cola-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;font-size:14px}`;
+      document.head.appendChild(st);
+      window.addEventListener('online', () => this.procesar());
+      window.addEventListener('offline', () => this.pintar());
+      setInterval(() => this.procesar(), 30000);
+      this.pintar().then(() => this.procesar());
+    }
+  };
+
+  /**
+   * Guarda con respaldo: si hay internet, llama al servidor normalmente.
+   * Si no hay (o se cae a medio guardar), guarda el registro y sus fotos en la tableta y regresa { encolado: true }.
+   * opciones = { formato, etiqueta, fn, args, fotos, pdfFn }
+   */
+  async function guardarConRespaldo(o) {
+    try {
+      return { r: await llamarConTiempo(o.fn, o.args, 60000) };
+    } catch (err) {
+      if (!esErrorDeRed(err)) throw err;
+      await Cola.encolar({ formato: o.formato, etiqueta: o.etiqueta, fn: o.fn, args: o.args, fotos: o.fotos || [], pdfFn: o.pdfFn || null });
+      return { encolado: true };
+    }
+  }
+  const MSG_ENCOLADO = '📶 Sin internet: el registro quedó <b>guardado en la tableta</b> y se enviará solo cuando regrese la conexión. ' +
+    'Puedes seguir capturando. <b>No borres los datos del navegador</b>; si cierras la app, se envía la próxima vez que la abras con internet.';
+
+  Cola.init();
+</script>
+
+<script>
+  // ================= UTILIDADES =================
+  const $ = id => document.getElementById(id);
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function hoyISO() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+  function horaAhora() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function esNumero(v) { return String(v).trim() !== '' && isFinite(Number(v)); }
+
+  function mensaje(tipo, html) {
+    const el = $('msg');
+    el.className = 'msg ' + (tipo || '');
+    el.innerHTML = html || '';
+  }
+
+  /** Llama una función del servidor y devuelve una promesa. */
+  function llamar(fn, ...args) {
+    return new Promise((res, rej) => {
+      google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
+    });
+  }
+
+  /** Marca los botones de un grupo .seg según el valor elegido. */
+  function pintarSeg(cont, valor) {
+    cont.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === valor));
+  }
+
+  /** Botón que pide un segundo toque para confirmar (quitar, descartar…). */
+  function dosToques(btn, textoConfirmar, accion) {
+    if (btn.dataset.armed) {
+      delete btn.dataset.armed;
+      btn.textContent = btn.dataset.txt;
+      accion();
+      return;
+    }
+    btn.dataset.txt = btn.textContent;
+    btn.dataset.armed = '1';
+    btn.textContent = textoConfirmar;
+    setTimeout(() => {
+      if (btn.isConnected && btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.txt; }
+    }, 3000);
+  }
+
+  // ================= CAMPOS NUMÉRICOS =================
+  // Cualquier input con data-num solo acepta números mientras se escribe:
+  //   entero → solo dígitos
+  //   dec    → dígitos y un punto
+  //   temp   → signo menos al inicio, máx. 2 enteros y 2 decimales (ej. -18.25)
+  //   pct    → máx. 3 enteros y 2 decimales, hasta 100
+  //   peso   → máx. 4 enteros y 2 decimales (xxxx.xx)
+  // Opcional: data-max="2" limita el número de caracteres.
+  function limpiarNumero(v, tipo) {
+    v = String(v).replace(/,/g, '.');
+    const lim = { temp: [2, 2], pct: [3, 2], peso: [4, 2] }[tipo];
+    let s = '', punto = false, enteros = 0, decimales = 0;
+    for (const ch of v) {
+      if (ch >= '0' && ch <= '9') {
+        if (lim && (punto ? decimales >= lim[1] : enteros >= lim[0])) continue;
+        if (punto) decimales++; else enteros++;
+        s += ch;
+      } else if (ch === '.' && tipo !== 'entero' && !punto) { punto = true; s += ch; }
+      else if (ch === '-' && tipo === 'temp' && s === '') s += ch;
+    }
+    if (tipo === 'pct' && Number(s) > 100) s = s.slice(0, -1);
+    return s;
+  }
+  // Se ejecuta en fase de captura, antes que los demás eventos de la página.
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.num) return;
+    let limpio = limpiarNumero(el.value, el.dataset.num);
+    if (el.dataset.max) limpio = limpio.slice(0, +el.dataset.max);
+    if (limpio !== el.value) el.value = limpio;
+  }, true);
+
+  // ================= BORRADOR LOCAL =================
+  // Guarda la captura en la tableta para recuperarla si se recarga la página.
+  function Borrador(clave) {
+    return {
+      guardar(obj) { try { localStorage.setItem(clave, JSON.stringify(obj)); } catch (e) {} },
+      borrar() { try { localStorage.removeItem(clave); } catch (e) {} },
+      cargar() {
+        try {
+          const b = JSON.parse(localStorage.getItem(clave) || 'null');
+          if (b && b.clave) return b;
+        } catch (e) {}
+        return null;
+      }
+    };
+  }
+
+  // ================= LISTA CON OPCIÓN "NUEVO" =================
+  // Un <select> con las opciones del catálogo y una última opción para escribir uno nuevo.
+  //   leer()               → { valor, otro }
+  //   escribir(valor, otro) → guarda en el estado
+  function ListaConNuevo(selId, inputId, textoNuevo, leer, escribir) {
+    const OTRO = '__otro__';
+    const sel = $(selId), inp = $(inputId);
+    let opciones = [];
+    function render() {
+      const { valor, otro: marcado } = leer();
+      const actual = String(valor || '');
+      const enLista = opciones.find(c => c.toLowerCase() === actual.toLowerCase());
+      const otro = marcado || (actual && !enLista);
+      sel.innerHTML = '<option value="">Selecciona…</option>' +
+        opciones.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+        `<option value="${OTRO}">${esc(textoNuevo)}</option>`;
+      sel.value = otro ? OTRO : (enLista || '');
+      inp.hidden = !otro;
+      inp.value = otro ? actual : '';
+    }
+    sel.addEventListener('change', () => {
+      sel.classList.remove('invalid');
+      if (sel.value === OTRO) {
+        escribir('', true);
+        inp.hidden = false; inp.value = ''; inp.focus();
+      } else {
+        escribir(sel.value, false);
+        inp.hidden = true;
+      }
+    });
+    inp.addEventListener('input', () => { inp.classList.remove('invalid'); escribir(inp.value, true); });
+    // Si escriben uno que ya existe, se selecciona el de la lista.
+    inp.addEventListener('change', () => {
+      const v = inp.value.trim();
+      const existe = opciones.find(c => c.toLowerCase() === v.toLowerCase());
+      if (existe) { escribir(existe, false); render(); }
+    });
+    return {
+      setOpciones(a) { opciones = a || []; render(); },
+      render,
+      campoInvalido() { return leer().otro ? inp : sel; }
+    };
+  }
+
+  // ================= EVIDENCIAS (fotos) =================
+  // Usa la sección de SeccionEvidencias.html. Las fotos viven en memoria hasta guardar.
+  const Evidencias = {
+    fotos: [],          // { data: dataURL comprimido, desc }
+    max: 15,
+    maxLado: 1600,      // tamaño máximo (px) del lado mayor al comprimir; una página puede bajarlo
+    pendiente: null,    // subida interrumpida, para reintentar
+
+    init() {
+      $('btnCamara').addEventListener('click', () => $('inCamara').click());
+      $('btnFoto').addEventListener('click', () => $('inFotos').click());
+      $('inCamara').addEventListener('change', e => this.agregar(e));
+      $('inFotos').addEventListener('change', e => this.agregar(e));
+      $('fotos').addEventListener('input', e => {
+        const i = e.target.dataset.fdesc;
+        if (i !== undefined) this.fotos[+i].desc = e.target.value;
+      });
+      $('fotos').addEventListener('click', e => {
+        const b = e.target.closest('[data-fdel]');
+        if (!b) return;
+        this.fotos.splice(+b.dataset.fdel, 1);
+        this.render();
+      });
+      this.render();
+    },
+
+    render() {
+      $('fotos').innerHTML = this.fotos.map((f, i) => `
+        <div class="foto">
+          <img src="${f.data}" alt="Evidencia ${i + 1}">
+          <div class="pie">
+            <div><b>Foto ${i + 1}</b><button type="button" class="btn del" data-fdel="${i}">Quitar</button></div>
+            <input data-fdesc="${i}" maxlength="60" placeholder="Descripción (opcional)" value="${esc(f.desc)}">
+          </div>
+        </div>`).join('');
+      const lleno = this.fotos.length >= this.max;
+      $('btnCamara').disabled = lleno;
+      $('btnFoto').disabled = lleno;
+      $('btnCamara').textContent = lleno ? `Máximo ${this.max} fotos` : '📷 Tomar foto';
+      $('btnFoto').textContent = lleno ? `Máximo ${this.max} fotos` : '🖼 Elegir de la galería';
+    },
+
+    comprimir(file) {
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, (this.maxLado || 1600) / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k);
+          c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          res(c.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen ' + file.name)); };
+        img.src = url;
+      });
+    },
+
+    async agregar(e) {
+      const archivos = [...e.target.files].slice(0, this.max - this.fotos.length);
+      e.target.value = '';
+      if (!archivos.length) return;
+      $('btnCamara').disabled = true;
+      $('btnFoto').disabled = true;
+      $('btnFoto').textContent = 'Procesando…';
+      for (const f of archivos) {
+        try { this.fotos.push({ data: await this.comprimir(f), desc: '' }); }
+        catch (err) { mensaje('err', esc(err.message)); }
+      }
+      this.render();
+      const ultima = $('fotos').lastElementChild;
+      if (ultima) ultima.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+
+    /** Saca las fotos para subirlas y deja la sección vacía. */
+    tomar() {
+      const lista = this.fotos.map((f, i) => ({ num: i + 1, desc: f.desc, data: f.data }));
+      this.fotos = [];
+      this.render();
+      return lista;
+    },
+
+    limpiar() { this.fotos = []; this.render(); },
+
+    /** Sube las fotos una por una. Devuelve { total, carpeta } o { error, subidas, total, carpeta }. */
+    // extra (opcional): { etiqueta, pdfFn } para la cola sin conexión
+    async subir(formato, id, lista, desde, carpeta, progreso, extra) {
+      for (let i = desde || 0; i < lista.length; i++) {
+        if (progreso) progreso(i, lista.length);
+        try {
+          const x = await llamarConTiempo('subirEvidencia', [formato, id, lista[i].num, lista[i].desc, lista[i].data], 90000);
+          if (!x || !x.ok) throw new Error((x && x.mensaje) || 'error desconocido');
+          carpeta = x.carpeta || carpeta;
+        } catch (err) {
+          if (esErrorDeRed(err)) {
+            // Sin internet: las fotos que faltan se guardan en la tableta y se envían solas después
+            await Cola.encolar({ formato, etiqueta: (extra && extra.etiqueta) || 'Fotos de evidencia',
+              id, fotos: lista, subidas: i, pdfFn: extra && extra.pdfFn });
+            this.pendiente = null;
+            return { encolado: true, subidas: i, total: lista.length, carpeta };
+          }
+          this.pendiente = { formato, id, lista, desde: i, carpeta, extra };
+          return { error: err.message || String(err), subidas: i, total: lista.length, carpeta };
+        }
+      }
+      this.pendiente = null;
+      return { total: lista.length, carpeta };
+    },
+
+    reintentar(progreso) {
+      const p = this.pendiente;
+      return this.subir(p.formato, p.id, p.lista, p.desde, p.carpeta, progreso, p.extra);
+    }
+  };
+
+  /** Texto para el mensaje final según cómo terminó la subida de fotos. */
+  function htmlEvidencias(ev) {
+    if (!ev) return '';
+    if (ev.encolado) {
+      return `<br>Se subieron ${ev.subidas} de ${ev.total} fotos. Se fue el internet: las demás quedaron guardadas en la tableta y se enviarán solas cuando regrese la conexión.`;
+    }
+    if (ev.error) {
+      return `<br>Fotos de evidencia: se subieron ${ev.subidas} de ${ev.total} (${esc(ev.error)}). No cierres esta página.` +
+        `<br><button type="button" id="btnReintentarFotos">Reintentar fotos</button>`;
+    }
+    return `<br>${ev.total} foto(s) de evidencia guardadas` +
+      (ev.carpeta ? ` · <a href="${esc(ev.carpeta)}" target="_blank" rel="noopener">Ver carpeta</a>` : '') + '.';
+  }
+</script>
+
+<script>
+  const F = '030';
+  const TEXTO_BOTON = 'Guardar y generar reporte';
+  const OBS_DEFAULT = 'Sabor, olor y color característicos.';
+  const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+  const MAX_POR_FIGURA = 6;
+  const B = Borrador('forcal030_borrador_v1');
+  const RECUERDA = 'forcal030_elaboro';
+  let estado, guardando = false, ultimoR = null;
+  let catalogo = [];      // [{ producto, corto, mideDrenada, mideBrix }]
+  let FIGURAS = [];       // del servidor: [{ k, texto, requiere }]
+  let FOTOS = {};         // { figura: [dataURL, …] }
+  let figActiva = '';
+
+  const producto = ListaConNuevo('prodSel', 'prodNuevo', '+ Agregar producto nuevo…',
+    () => ({ valor: estado.producto, otro: estado.prodOtro }),
+    (v, otro) => { estado.producto = v; estado.prodOtro = otro; aplicarProducto(); B.guardar(estado); });
+
+  // ---------- estado ----------
+  function nuevaMuestra(prev) {
+    return { lote: prev ? prev.lote : '', hora: '', neto: '', drenada: '', ph: '', brix: '', sal: '', obs: prev ? prev.obs : OBS_DEFAULT };
+  }
+  function recordado() { try { return localStorage.getItem(RECUERDA) || ''; } catch (e) { return ''; } }
+  function nuevoEstado() {
+    const m = [nuevaMuestra(null)];
+    for (let i = 1; i < 5; i++) m.push(nuevaMuestra(m[i - 1]));
+    return {
+      clave: uid(), fecha: hoyISO(), fechaProd: '', producto: '', prodOtro: false, corto: '', cortoEditado: false,
+      mideDrenada: false, mideBrix: false, claveLote: '', claveEditada: false, obs: '', elaboro: recordado(), muestras: m
+    };
+  }
+  function tieneDatos(e) {
+    return !!(e.producto || (e.muestras || []).some(m => m.lote || m.neto || m.ph || m.sal));
+  }
+  // "Frijol con elote 420g" → "frijol c/elote"
+  function sugerirCorto(p) {
+    return String(p).toLowerCase().replace(/\b\d+([.,]\d+)?\s*(kg|grs?|g|ml|l)\b/g, '').replace(/\s+con\s+/g, ' c/').replace(/\s+/g, ' ').trim();
+  }
+  function claveDeLote(lote) {
+    const m = String(lote).toUpperCase().match(/\d{2}[A-Z]{2}/);
+    return m ? m[0] : String(lote).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  function nombrePdf() {
+    const m = String(estado.fecha).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m || !estado.producto) return '—';
+    const prod = estado.producto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const clave = String(estado.claveLote || '').toUpperCase().replace(/[^A-Z0-9]+/g, '');
+    return `${m[3]}-${MESES[+m[2] - 1]}-${m[1]}-REPORTE_DE_CALIDAD_PT_${prod}${clave ? '_' + clave : ''}.pdf`;
+  }
+  function promedio(k) {
+    const n = estado.muestras.map(m => m[k]).filter(esNumero).map(Number);
+    return n.length ? String(Math.round(n.reduce((a, b) => a + b, 0) / n.length * 100) / 100) : '—';
+  }
+
+  // ---------- producto y opciones ----------
+  function aplicarProducto() {
+    const c = catalogo.find(x => x.producto.toLowerCase() === String(estado.producto).toLowerCase());
+    if (c) {
+      estado.corto = c.corto; estado.cortoEditado = false;
+      estado.mideDrenada = c.mideDrenada; estado.mideBrix = c.mideBrix;
+    } else if (!estado.cortoEditado) {
+      estado.corto = sugerirCorto(estado.producto);
+    }
+    renderOpciones(); renderMuestras(); renderFiguras(); actualizarNombre();
+  }
+  function renderOpciones() {
+    $('corto').value = estado.corto || '';
+    pintarSeg($('segDrenada'), estado.mideDrenada ? 'Sí' : 'No');
+    pintarSeg($('segBrix'), estado.mideBrix ? 'Sí' : 'No');
+  }
+  function actualizarNombre() {
+    if (!estado.claveEditada) {
+      estado.claveLote = estado.muestras[0] && estado.muestras[0].lote ? claveDeLote(estado.muestras[0].lote) : '';
+      $('claveLote').value = estado.claveLote;
+    }
+    $('nombrePdf').textContent = nombrePdf();
+  }
+
+  // ---------- muestras ----------
+  function campo(i, k, label, num, na) {
+    if (na) return `<label class="f">${label}<input class="na" value="NA" disabled tabindex="-1"></label>`;
+    const im = num ? ` inputmode="${num === 'entero' ? 'numeric' : 'decimal'}" data-num="${num}" autocomplete="off"` : ' autocomplete="off"';
+    const tipo = num === 'hora' ? 'time' : 'text';
+    return `<label class="f">${label}<input type="${tipo}"${num === 'hora' ? '' : im} data-i="${i}" data-k="${k}" value="${esc(estado.muestras[i][k])}"></label>`;
+  }
+  function renderMuestras() {
+    $('muestras').innerHTML = estado.muestras.map((m, i) => `
+      <div class="tarima" data-i="${i}">
+        <div class="t-head">
+          <b>Muestra ${i + 1}</b>
+          ${estado.muestras.length > 1 ? `<button type="button" class="btn del" data-del="${i}">Quitar</button>` : ''}
+        </div>
+        <div class="grid g4">
+          ${campo(i, 'lote', 'Lote')}
+          ${campo(i, 'hora', 'Hora del lote', 'hora')}
+          ${campo(i, 'neto', 'Cont. neto (g)', 'dec')}
+          ${campo(i, 'drenada', 'Masa drenada (g)', 'dec', !estado.mideDrenada)}
+        </div>
+        <div class="grid g3 mt">
+          ${campo(i, 'ph', 'pH', 'pct')}
+          ${campo(i, 'brix', '°Brix', 'pct', !estado.mideBrix)}
+          ${campo(i, 'sal', '% Sal', 'pct')}
+        </div>
+        <label class="f mt">Observaciones<input data-i="${i}" data-k="obs" maxlength="120" autocomplete="off" value="${esc(m.obs)}"></label>
+      </div>`).join('');
+    actualizarResumen();
+  }
+  function actualizarResumen() {
+    $('resumen').innerHTML =
+      `<div><b>${estado.muestras.length}</b><span>Muestras</span></div>` +
+      `<div><b>${promedio('neto')}</b><span>Prom. cont. neto (g)</span></div>` +
+      `<div><b>${estado.mideDrenada ? promedio('drenada') : 'NA'}</b><span>Prom. masa drenada (g)</span></div>` +
+      `<div><b>${promedio('ph')}</b><span>Prom. pH</span></div>` +
+      `<div><b>${estado.mideBrix ? promedio('brix') : 'NA'}</b><span>Prom. °Brix</span></div>` +
+      `<div><b>${promedio('sal')}</b><span>Prom. % sal</span></div>`;
+  }
+
+  // ---------- evidencias por figura ----------
+  function figurasVisibles() {
+    return FIGURAS.filter(f => !f.requiere || estado[f.requiere]);
+  }
+  function renderFiguras() {
+    const corto = estado.corto || 'producto';
+    $('figuras').innerHTML = figurasVisibles().map(f => {
+      const lista = FOTOS[f.k] || [];
+      const lleno = lista.length >= MAX_POR_FIGURA;
+      return `
+      <div class="figura">
+        <h3>${esc(f.k)}</h3>
+        <div class="pie-fig">${esc(f.texto.replace('{p}', corto))}</div>
+        <div class="fotos">${lista.map((d, i) => `
+          <div class="foto"><img src="${d}" alt="${esc(f.k)} ${i + 1}">
+            <div class="pie"><div>Foto ${i + 1}<button type="button" class="btn del" data-fig="${esc(f.k)}" data-fdel="${i}">Quitar</button></div></div>
+          </div>`).join('')}</div>
+        <div class="botones-foto">
+          <button type="button" class="btn cam" data-cam="${esc(f.k)}" ${lleno ? 'disabled' : ''}>📷 Tomar foto</button>
+          <button type="button" class="btn add" data-gal="${esc(f.k)}" ${lleno ? 'disabled' : ''}>🖼 Galería</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  $('figuras').addEventListener('click', e => {
+    const cam = e.target.closest('[data-cam]'), gal = e.target.closest('[data-gal]'), del = e.target.closest('[data-fdel]');
+    if (cam) { figActiva = cam.dataset.cam; $('inCam').click(); }
+    else if (gal) { figActiva = gal.dataset.gal; $('inGal').click(); }
+    else if (del) { FOTOS[del.dataset.fig].splice(+del.dataset.fdel, 1); renderFiguras(); }
+  });
+  async function agregarFotos(e) {
+    const fig = figActiva;
+    const actuales = FOTOS[fig] = FOTOS[fig] || [];
+    const archivos = [...e.target.files].slice(0, MAX_POR_FIGURA - actuales.length);
+    e.target.value = '';
+    for (const f of archivos) {
+      try { actuales.push(await Evidencias.comprimir(f)); }
+      catch (err) { mensaje('err', esc(err.message)); }
+    }
+    renderFiguras();
+  }
+  $('inCam').addEventListener('change', agregarFotos);
+  $('inGal').addEventListener('change', agregarFotos);
+  function verFotos() {
+    const lista = [];
+    figurasVisibles().forEach(f => (FOTOS[f.k] || []).forEach(d => lista.push({ num: lista.length + 1, desc: f.k, data: d })));
+    return lista;
+  }
+  function tomarFotos() {
+    const lista = verFotos();
+    FOTOS = {};
+    renderFiguras();
+    return lista;
+  }
+
+  // ---------- eventos ----------
+  ['fecha', 'fechaProd', 'obs', 'elaboro'].forEach(id => {
+    $(id).addEventListener('input', e => { estado[id] = e.target.value; e.target.classList.remove('invalid'); actualizarNombre(); B.guardar(estado); });
+  });
+  $('corto').addEventListener('input', e => {
+    estado.corto = e.target.value; estado.cortoEditado = true; e.target.classList.remove('invalid'); renderFiguras(); B.guardar(estado);
+  });
+  $('claveLote').addEventListener('input', e => {
+    estado.claveLote = e.target.value.toUpperCase(); estado.claveEditada = !!e.target.value; actualizarNombre(); B.guardar(estado);
+  });
+  $('segDrenada').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    estado.mideDrenada = b.dataset.v === 'Sí'; renderOpciones(); renderMuestras(); renderFiguras(); B.guardar(estado);
+  });
+  $('segBrix').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    estado.mideBrix = b.dataset.v === 'Sí'; renderOpciones(); renderMuestras(); renderFiguras(); B.guardar(estado);
+  });
+  $('muestras').addEventListener('input', e => {
+    const el = e.target;
+    if (!el.dataset.k) return;
+    let v = el.value;
+    const i = +el.dataset.i, k = el.dataset.k;
+    if (k === 'lote' || k === 'obs') {
+      if (k === 'lote') v = v.toUpperCase();
+      // Las muestras siguientes que estaban vacías o igual que esta, se actualizan solas (mismo lote / misma observación).
+      const anterior = estado.muestras[i][k];
+      for (let j = i + 1; j < estado.muestras.length; j++) {
+        if (estado.muestras[j][k] !== '' && estado.muestras[j][k] !== anterior) break;
+        estado.muestras[j][k] = v;
+        const inp = document.querySelector(`.tarima[data-i="${j}"] [data-k="${k}"]`);
+        if (inp) inp.value = v;
+      }
+    }
+    estado.muestras[i][k] = v;
+    el.classList.remove('invalid');
+    if (el.dataset.k === 'lote' && +el.dataset.i === 0) actualizarNombre();
+    actualizarResumen(); B.guardar(estado);
+  });
+  $('muestras').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if (!del) return;
+    dosToques(del, 'Toca otra vez para quitar', () => {
+      estado.muestras.splice(+del.dataset.del, 1);
+      renderMuestras(); actualizarNombre(); B.guardar(estado);
+    });
+  });
+  $('btnAdd').addEventListener('click', () => {
+    estado.muestras.push(nuevaMuestra(estado.muestras[estado.muestras.length - 1]));
+    renderMuestras(); B.guardar(estado);
+    const ultima = document.querySelector(`.tarima[data-i="${estado.muestras.length - 1}"]`);
+    if (ultima) ultima.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('btnDescartar').addEventListener('click', e => {
+    dosToques(e.currentTarget, 'Toca otra vez para borrar todo lo capturado', () => {
+      estado = nuevoEstado(); FOTOS = {};
+      B.borrar(); renderTodo(); mensaje('', '');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  function renderTodo() {
+    ['fecha', 'fechaProd', 'obs', 'elaboro', 'claveLote'].forEach(id => { $(id).value = estado[id] || ''; });
+    producto.render();
+    renderOpciones(); renderMuestras(); renderFiguras(); actualizarNombre();
+  }
+
+  // ---------- validación y guardado ----------
+  function validar() {
+    document.querySelectorAll('.invalid').forEach(x => x.classList.remove('invalid'));
+    const errs = [];
+    const marca = (el, msg) => { if (el) el.classList.add('invalid'); errs.push(msg); };
+    if (!estado.fecha) marca($('fecha'), 'fecha del reporte');
+    if (!String(estado.producto).trim()) marca(producto.campoInvalido(), 'producto');
+    if (!estado.corto.trim()) marca($('corto'), 'nombre en figuras');
+    estado.muestras.forEach((m, i) => {
+      const c = document.querySelector(`.tarima[data-i="${i}"]`);
+      const q = k => c.querySelector(`[data-k="${k}"]`);
+      let mal = false;
+      ['lote', 'hora'].forEach(k => { if (!String(m[k]).trim()) { q(k).classList.add('invalid'); mal = true; } });
+      const req = ['neto', 'ph', 'sal'].concat(estado.mideDrenada ? ['drenada'] : [], estado.mideBrix ? ['brix'] : []);
+      req.forEach(k => { if (!esNumero(m[k])) { q(k).classList.add('invalid'); mal = true; } });
+      if (esNumero(m.ph) && Number(m.ph) > 14) { q('ph').classList.add('invalid'); mal = true; }
+      if (mal) errs.push('muestra ' + (i + 1));
+    });
+    if (!estado.elaboro.trim()) marca($('elaboro'), 'elaboró');
+    return errs;
+  }
+  function boton(texto, deshabilitado) { const b = $('btnGuardar'); b.textContent = texto; b.disabled = deshabilitado; }
+  function progresoFotos(i, n) { boton(`Subiendo foto ${i + 1} de ${n}…`, true); }
+
+  async function generarYTerminar(r, ev) {
+    if (ev && ev.error) { finalizar(r, ev); return; }
+    if (ev && ev.encolado) { r.pdfError = 'se generará solo cuando terminen de enviarse las fotos'; finalizar(r, ev); return; }
+    boton('Armando el reporte PDF…', true);
+    try {
+      const x = await llamar('f030_generarPdf', r.id);
+      if (!x || !x.ok) throw new Error((x && x.mensaje) || 'No se pudo generar el PDF.');
+      r.pdfUrl = x.url; r.pdfError = '';
+    } catch (err) { r.pdfError = err.message || String(err); }
+    finalizar(r, ev);
+  }
+
+  $('btnGuardar').addEventListener('click', async () => {
+    if (guardando) return;
+    const errs = validar();
+    if (errs.length) {
+      mensaje('err', 'Falta completar: ' + esc(errs.join(', ')) + '.');
+      const p = document.querySelector('.invalid');
+      if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    guardando = true;
+    boton('Guardando…', true);
+    mensaje('', '');
+    let r;
+    const etiquetaCola = 'FOR-CAL-030 · ' + estado.producto;
+    try {
+      // Si no hay internet, el registro y sus fotos se guardan en la tableta y se envían después
+      const g = await guardarConRespaldo({ formato: F, etiqueta: etiquetaCola, fn: 'f030_guardar', args: [estado], fotos: verFotos(), pdfFn: 'f030_generarPdf' });
+      if (g.encolado) {
+        FOTOS = {}; renderFiguras(); estado = nuevoEstado(); B.borrar(); renderTodo();
+        guardando = false; boton(TEXTO_BOTON, false); mensaje('ok', MSG_ENCOLADO);
+        return;
+      }
+      r = g.r;
+    }
+    catch (err) {
+      guardando = false; boton(TEXTO_BOTON, false);
+      mensaje('err', 'Sin conexión con el servidor (' + esc(err && err.message) + '). Tu captura sigue aquí; intenta de nuevo.');
+      return;
+    }
+    if (!r || !r.ok) {
+      guardando = false; boton(TEXTO_BOTON, false);
+      mensaje('err', esc((r && r.mensaje) || 'No se pudo guardar.'));
+      return;
+    }
+    try { localStorage.setItem(RECUERDA, estado.elaboro.trim()); } catch (e) {}
+    r.fecha = estado.fecha;
+    r.nombre = nombrePdf();
+    const lista = tomarFotos();
+    estado = nuevoEstado();
+    B.borrar(); renderTodo(); cargarCatalogos();
+    const ev = lista.length ? await Evidencias.subir(F, r.id, lista, 0, '', progresoFotos, { etiqueta: etiquetaCola, pdfFn: 'f030_generarPdf' }) : null;
+    await generarYTerminar(r, ev);
+  });
+
+  function finalizar(r, ev) {
+    guardando = false;
+    boton(TEXTO_BOTON, false);
+    ultimoR = r;
+    let html = esc(r.mensaje);
+    if (ev && ev.error) {
+      html += htmlEvidencias(ev) + '<br>El reporte PDF se arma cuando terminen de subir todas las fotos.';
+      mensaje('err', html);
+    } else {
+      html += htmlEvidencias(ev);
+      html += r.pdfUrl
+        ? `<br><a href="${esc(r.pdfUrl)}" target="_blank" rel="noopener">Abrir ${esc(r.nombre || 'PDF')}</a>`
+        : `<br>El PDF no se generó (${esc(r.pdfError || 'error desconocido')}). Puedes generarlo desde la lista de abajo.`;
+      mensaje(r.pdfUrl || (ev && ev.encolado) ? 'ok' : 'err', html);
+    }
+    $('fechaLista').value = r.fecha;
+    cargarLista(r.fecha);
+  }
+  $('msg').addEventListener('click', async e => {
+    if (e.target.id !== 'btnReintentarFotos' || guardando || !Evidencias.pendiente) return;
+    guardando = true;
+    const ev = await Evidencias.reintentar(progresoFotos);
+    await generarYTerminar(ultimoR, ev);
+  });
+
+  // ---------- reportes del día ----------
+  async function cargarLista(fecha) {
+    $('lista').innerHTML = '<p class="vacio">Cargando…</p>';
+    let arr;
+    try { arr = await llamar('f030_listar', fecha); }
+    catch (e) { $('lista').innerHTML = `<p class="vacio">No se pudo cargar la lista: ${esc(e.message)}</p>`; return; }
+    if (!arr || !arr.length) { $('lista').innerHTML = '<p class="vacio">No hay reportes con esta fecha.</p>'; return; }
+    $('lista').innerHTML = arr.map(r => `
+      <div class="item">
+        <div class="txt">
+          <b>${esc(r.producto)} · ${esc(r.lote)}</b>
+          <small>${esc(r.hora)} h · ${r.muestras} muestra(s)${r.fotos ? ` · ${r.fotos} foto(s)` : ''}</small>
+          <small>${esc(r.nombrePdf)}</small>
+        </div>
+        ${r.carpetaFotos ? `<a class="btn" href="${esc(r.carpetaFotos)}" target="_blank" rel="noopener">Ver fotos</a>` : ''}
+        ${r.pdf ? `<a class="btn" href="${esc(r.pdf)}" target="_blank" rel="noopener">Ver PDF</a>` : ''}
+        <button type="button" class="btn" data-regen="${esc(r.id)}">${r.pdf ? 'Regenerar PDF' : 'Generar PDF'}</button>
+      </div>`).join('');
+  }
+  $('fechaLista').addEventListener('change', e => { if (e.target.value) cargarLista(e.target.value); });
+  $('lista').addEventListener('click', async e => {
+    const b = e.target.closest('[data-regen]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    b.textContent = 'Generando…';
+    try {
+      const r = await llamar('f030_generarPdf', b.dataset.regen);
+      if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudo generar el PDF.');
+      cargarLista($('fechaLista').value);
+    } catch (err) {
+      b.disabled = false; b.textContent = 'Reintentar'; mensaje('err', esc(err.message));
+    }
+  });
+
+  // ---------- catálogos e inicio ----------
+  async function cargarCatalogos() {
+    try {
+      const c = await llamar('f030_inicio');
+      catalogo = c.productos || [];
+      FIGURAS = c.figuras || [];
+      producto.setOpciones(catalogo.map(p => p.producto));
+      renderFiguras();
+    } catch (e) { producto.setOpciones([]); }
+  }
+
+  const borrador = B.cargar();
+  estado = borrador && Array.isArray(borrador.muestras) && borrador.muestras.length ? borrador : nuevoEstado();
+  renderTodo();
+  if (borrador && tieneDatos(borrador)) mensaje('ok', 'Se recuperó una captura que no se había guardado (las fotos no se guardan en el borrador).');
+  $('fechaLista').value = hoyISO();
+  cargarLista(hoyISO());
+  cargarCatalogos();
+</script>
+</body>
+</html>

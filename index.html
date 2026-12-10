@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a3191f">
+<link rel="icon" href="icono-192.png">
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formatos de Calidad · Avilés</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #eef1f4;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #5d6875;
+    --line: #d7dde4;
+    --brand: #a3191f;
+    --accent: #1f5fa0;
+    --accent-soft: #e6eff9;
+    --ok: #1e7a3c;
+    --ok-soft: #e4f3e8;
+    --bad: #b42318;
+    --bad-soft: #fdebe9;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Roboto, 'Segoe UI', Arial, sans-serif; font-size: 17px; }
+
+  /* Encabezado */
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .volver { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
+  .logo { font-style: italic; font-weight: 800; background: #fff; color: var(--brand); border-radius: 999px; padding: 3px 14px; font-size: 20px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; min-width: 220px; font-weight: 600; }
+  .codigo { font-size: 14px; opacity: .9; white-space: nowrap; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 18px; margin: 0 0 14px; }
+  .nota { font-size: 14px; color: var(--muted); margin: -6px 0 12px; line-height: 1.45; }
+
+  /* Rejillas */
+  .grid { display: grid; gap: 12px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .mt { margin-top: 12px; }
+
+  /* Campos */
+  label.f, .lbl { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .lbl { margin-bottom: 6px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: #fff; border: 1.5px solid #c3cbd4; border-radius: 10px; padding: 10px 12px; min-height: 50px; width: 100%; }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input[readonly] { background: #f2f4f6; color: var(--muted); }
+  input.grande { font-size: 24px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+  .invalid { border-color: var(--bad) !important; background: var(--bad-soft); }
+  input.fuera { border-color: var(--bad) !important; background: var(--bad-soft); color: var(--bad); }
+
+  /* Botones de opción */
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; border-radius: 12px; }
+  .seg button { flex: 1; min-height: 54px; border-radius: 12px; border: 1.5px solid #c3cbd4; background: #fff; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; padding: 6px 10px; }
+  .seg button small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+  .seg button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .seg button.on.si { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+  .seg button.on.no { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+  .seg.invalid { outline: 2px solid var(--bad); outline-offset: 3px; background: transparent; }
+  .rango { margin-top: 10px; font-size: 14px; color: var(--accent); }
+
+  /* Tarjetas de renglón (tarimas, muestras…) */
+  .tarima { border: 1.5px solid var(--line); border-left: 6px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fbfcfd; }
+  .tarima.alerta, .tarima.rechazo { border-left-color: var(--bad); }
+  .tarima.aceptada { border-left-color: var(--ok); }
+  .t-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
+  .t-head b { font-size: 17px; }
+  .temp { display: flex; gap: 6px; }
+  .temp input { flex: 1; }
+  .pm { min-width: 52px; border-radius: 10px; border: 1.5px solid #c3cbd4; background: #fff; font: inherit; font-size: 20px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .resultado { min-height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; letter-spacing: .5px; background: #f2f4f6; color: var(--muted); }
+  .resultado.ok { background: var(--ok-soft); color: var(--ok); }
+  .resultado.bad { background: var(--bad-soft); color: var(--bad); }
+
+  /* Botones */
+  .btn { min-height: 52px; border-radius: 12px; border: none; font: inherit; font-weight: 700; cursor: pointer; padding: 0 18px; }
+  .btn.add { width: 100%; background: #fff; border: 1.5px dashed var(--accent); color: var(--accent); }
+  .btn.cam { width: 100%; background: var(--accent); color: #fff; }
+  .btn.cam:disabled, .btn.add:disabled { opacity: .5; cursor: default; }
+  .btn.del { min-height: 42px; background: #fff; color: var(--bad); border: 1px solid #f0c4bf; font-weight: 600; font-size: 15px; padding: 0 12px; }
+  .btn.main { width: 100%; min-height: 62px; font-size: 19px; background: var(--ok); color: #fff; }
+  .btn.main:disabled { background: #8f9a94; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--muted); font-weight: 600; font-size: 15px; margin-top: 8px; width: 100%; }
+
+  /* Resumen y mensajes */
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .resumen div { background: #f2f4f6; border-radius: 12px; padding: 10px; text-align: center; }
+  .resumen b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .resumen span { font-size: 13px; color: var(--muted); }
+  .resumen .malo { background: var(--bad-soft); color: var(--bad); }
+  .resumen .malo span { color: var(--bad); }
+  .msg { margin-top: 12px; padding: 12px 14px; border-radius: 12px; display: none; line-height: 1.5; }
+  .msg.ok { display: block; background: var(--ok-soft); color: var(--ok); }
+  .msg.err { display: block; background: var(--bad-soft); color: var(--bad); }
+  .msg a { color: inherit; font-weight: 700; }
+  .msg button { margin-top: 8px; min-height: 46px; border-radius: 10px; border: none; background: var(--bad); color: #fff; font: inherit; font-weight: 700; padding: 0 16px; cursor: pointer; }
+
+  /* Evidencias */
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .fotos:empty { display: none; }
+  .foto { border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: #fbfcfd; }
+  .foto img { width: 100%; height: 150px; object-fit: cover; display: block; background: #e9edf1; }
+  .foto .pie { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .foto .pie div { display: flex; align-items: center; justify-content: space-between; }
+  .foto input { min-height: 44px; font-size: 15px; }
+  .botones-foto { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Lista de registros */
+  .dia { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .dia label { flex: 0 1 260px; }
+  .dia .btn, .lista .btn { min-height: 50px; display: inline-flex; align-items: center; text-decoration: none; background: var(--accent-soft); color: var(--accent); font-size: 15px; }
+  .lista .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .lista .item:last-child { border-bottom: none; }
+  .lista .txt { flex: 1; min-width: 220px; }
+  .lista small { display: block; color: var(--muted); margin-top: 2px; }
+  .lista small.alerta { color: var(--bad); }
+  .vacio { color: var(--muted); font-size: 15px; }
+
+  /* Menú de inicio */
+  .formatos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .formato { display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--brand); border-radius: 14px; padding: 18px; color: var(--ink); text-decoration: none; min-height: 96px; }
+  .formato:active { background: #f6f7f9; }
+  .formato .ico { font-size: 34px; }
+  .formato b { display: block; font-size: 18px; }
+  .formato small { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; }
+  .formato .cod { font-size: 13px; font-weight: 700; color: var(--brand); letter-spacing: .3px; }
+
+  @media (max-width: 900px) { .g4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .g3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .g4, .g3, .g2, .botones-foto { grid-template-columns: 1fr; } }
+</style>
+
+<style>
+  .estado { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; border-radius: 999px; padding: 5px 12px; background: rgba(255,255,255,.18); }
+  .estado::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #7CFC9A; }
+  .estado.off::before { background: #ffb3ab; }
+  .formato.externo { border-left-color: var(--accent); }
+  .instalar { display: none; }
+  .instalar.ver { display: block; }
+  .ajustes summary { cursor: pointer; font-weight: 700; font-size: 17px; min-height: 32px; }
+  .prueba { margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="logo">Avilés</span>
+  <h1>Formatos de Calidad</h1>
+  <span class="estado" id="estado">En línea</span>
+</header>
+<main>
+  <section class="card instalar" id="cardInstalar">
+    <h2>Instalar en esta tableta</h2>
+    <p class="nota">Instálala para abrirla desde su ícono, aunque no haya internet.</p>
+    <button type="button" class="btn main" id="btnInstalar">Instalar app</button>
+  </section>
+
+  <section class="card" id="cardConfig" hidden>
+    <h2>Configurar esta tableta</h2>
+    <p class="nota">Se hace una sola vez. Pide la clave de la planta al responsable de Calidad.</p>
+    <div class="grid g2">
+      <label class="f">Clave de la planta<input id="clave" type="password" autocomplete="off"></label>
+      <label class="f">Nombre de esta tableta<input id="tableta" autocomplete="off" placeholder="Ej. Tableta Recepción"></label>
+    </div>
+    <button type="button" class="btn main mt" id="btnGuardarCfg">Guardar y probar conexión</button>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <p class="nota" style="margin:4px 2px 14px">Funciona sin internet: lo que guardes se queda en la tableta y se envía solo cuando regrese la conexión.</p>
+  <div class="formatos">
+    <a class="formato" href="f002.html"><span class="ico">🐟</span><span><span class="cod">FOR-CAL-002</span><b>Monitoreo de equipos de corte y eviscerado</b><small>Muestreos de 20 piezas por lote</small></span></a>
+    <a class="formato" href="f021.html"><span class="ico">🥩</span><span><span class="cod">FOR-CAL-021</span><b>Monitoreo de temperatura de cárnicos</b><small>Recepción de cárnicos</small></span></a>
+    <a class="formato" href="f007.html"><span class="ico">🧂</span><span><span class="cod">FOR-CAL-007</span><b>% de humedad de sales</b><small>Muestreo de humedad de sal</small></span></a>
+    <a class="formato" href="f029.html"><span class="ico">🫘</span><span><span class="cod">FOR-CAL-029</span><b>Recepción de frijol</b><small>Monitoreo de frijol por lote</small></span></a>
+    <a class="formato" href="f030.html"><span class="ico">🥫</span><span><span class="cod">FOR-CAL-030</span><b>Evaluación de producto terminado</b><small>Reporte de calidad PT</small></span></a>
+    <a class="formato" href="f031.html"><span class="ico">⛔</span><span><span class="cod">FOR-CAL-031</span><b>Rechazo de materia prima</b><small>Formato de rechazo de MP</small></span></a>
+    <a class="formato" href="pes.html"><span class="ico">⚖️</span><span><span class="cod">PESOS</span><b>Registro de pesos</b><small>TOYO 1 · TOYO 2 · Cerrado · Manual</small></span></a>
+    <a class="formato externo" id="lnkRevision" href="#" target="_blank" rel="noopener"><span class="ico">✅</span><span><span class="cod">REVISIÓN · REQUIERE INTERNET</span><b>Reportes pendientes de revisión</b><small>Abre la app web (con la cuenta de Google del jefe de departamento)</small></span></a>
+  </div>
+
+  <section class="card mt">
+    <details class="ajustes" id="detAjustes">
+      <summary>Configuración de la tableta</summary>
+      <p class="nota mt" id="infoTableta"></p>
+      <button type="button" class="btn ghost" id="btnCambiar">Cambiar clave o nombre de la tableta</button>
+    </details>
+  </section>
+</main>
+<script>
+  // ================= GUARDADO SIN INTERNET (compartido) =================
+  // Independiente del resto: lo pueden incluir todas las páginas, incluso las que no usan ComunCliente.
+  function _uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function _esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function _llamar(fn, ...args) {
+    return new Promise((res, rej) => { google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); });
+  }
+
+  /** Igual que llamar, pero si el servidor no responde en `ms` lo toma como falla de red. */
+  function llamarConTiempo(fn, args, ms) {
+    if (!navigator.onLine) return Promise.reject(new Error('Sin conexión a internet'));
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('Tiempo de espera agotado: sin conexión estable')), ms || 45000);
+      _llamar(fn, ...(args || [])).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+    });
+  }
+
+  /** ¿El error fue por falta de internet (y no por un dato inválido)? */
+  function esErrorDeRed(err) {
+    const m = String((err && err.message) || err || '');
+    return !navigator.onLine || /network|red\b|http 0|connection|conexi|failed to fetch|tiempo de espera|timeout|sin conexi/i.test(m);
+  }
+
+
+  // ================= COLA SIN CONEXIÓN =================
+  // Si se va el internet al guardar, el registro (con sus fotos) se guarda en la tableta (IndexedDB)
+  // y se envía solo cuando regresa la conexión: al volver el internet, cada 30 s, o al abrir la app.
+  // El servidor no duplica registros: cada captura lleva su "clave" única y las fotos su número.
+  const Cola = {
+    _db: null,
+    procesando: false,
+
+    abrir() {
+      if (this._db) return Promise.resolve(this._db);
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('formatosCalidad', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('cola', { keyPath: 'k' });
+        req.onsuccess = () => { this._db = req.result; res(this._db); };
+        req.onerror = () => rej(req.error);
+      });
+    },
+    async _tx(modo, fn) {
+      const db = await this.abrir();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('cola', modo);
+        const st = tx.objectStore('cola');
+        const out = fn(st);
+        tx.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
+        tx.onerror = () => rej(tx.error);
+      });
+    },
+    async todos() {
+      const v = await this._tx('readonly', st => st.getAll());
+      return (v || []).sort((a, b) => a.creado - b.creado);
+    },
+    poner(it) { return this._tx('readwrite', st => st.put(it)); },
+    quitar(k) { return this._tx('readwrite', st => st.delete(k)); },
+
+    /** it = { formato, etiqueta, fn, args, fotos, subidas, id, pdfFn } */
+    async encolar(it) {
+      await this.poner(Object.assign({ k: _uid(), creado: Date.now(), fn: null, args: null, fotos: [], subidas: 0, id: null, pdfFn: null, error: '' }, it));
+      this.pintar();
+    },
+
+    async procesar() {
+      if (this.procesando || !navigator.onLine) return;
+      this.procesando = true;
+      let enviados = 0;
+      try {
+        for (const it of await this.todos()) {
+          if (it.error) continue;   // los que tuvieron error del servidor esperan a que alguien los revise
+          try {
+            if (it.fn && !it.id) {
+              const r = await llamarConTiempo(it.fn, it.args, 60000);
+              if (r && r.ok === false) { it.error = r.mensaje || 'El servidor rechazó el registro.'; await this.poner(it); continue; }
+              it.id = (r && (r.id || r.guardadoId)) || 'sin-id';
+              await this.poner(it);
+            }
+            while (it.id !== 'sin-id' && it.subidas < (it.fotos || []).length) {
+              const f = it.fotos[it.subidas];
+              const x = await llamarConTiempo('subirEvidencia', [it.formato, it.id, f.num, f.desc, f.data], 90000);
+              if (!x || !x.ok) throw new Error((x && x.mensaje) || 'No se pudo subir una foto.');
+              it.subidas++;
+              await this.poner(it);
+            }
+            if (it.pdfFn && it.id !== 'sin-id') {
+              try { await llamarConTiempo(it.pdfFn, [it.id], 120000); } catch (e) { if (esErrorDeRed(e)) throw e; }
+            }
+            await this.quitar(it.k);
+            enviados++;
+          } catch (err) {
+            if (esErrorDeRed(err)) break;          // se volvió a ir el internet: se intenta más tarde
+            it.error = err.message || String(err);  // error del servidor: queda marcado para revisarlo
+            await this.poner(it);
+          }
+        }
+      } finally {
+        this.procesando = false;
+        await this.pintar(enviados);
+      }
+    },
+
+    async pintar(enviados) {
+      let barra = document.getElementById('colaBarra');
+      if (!barra) {
+        barra = document.createElement('div');
+        barra.id = 'colaBarra';
+        barra.className = 'cola-barra';
+        document.body.appendChild(barra);
+        barra.addEventListener('click', e => {
+          if (e.target.id === 'colaEnviar') this.procesar();
+          const re = e.target.closest('[data-creint]');
+          if (re) {
+            this.todos().then(items => {
+              const it = items.find(x => x.k === re.dataset.creint);
+              if (it) { it.error = ''; this.poner(it).then(() => this.procesar()); }
+            });
+          }
+          const d = e.target.closest('[data-cdel]');
+          if (d) {
+            if (d.dataset.armed) { this.quitar(d.dataset.cdel).then(() => this.pintar()); }
+            else { d.dataset.armed = '1'; d.textContent = '¿Descartar?'; setTimeout(() => { if (d.isConnected) { delete d.dataset.armed; d.textContent = 'Descartar'; } }, 3000); }
+          }
+          if (e.target.id === 'colaVer') barra.classList.toggle('abierta');
+        });
+      }
+      let items = [];
+      try { items = await this.todos(); } catch (e) {}
+      document.body.style.paddingBottom = items.length ? '110px' : '';   // que la barra no tape el final de la página
+      if (!items.length) {
+        barra.innerHTML = enviados ? `✔ Se enviaron ${enviados} registro(s) que estaban guardados en la tableta.` : '';
+        barra.className = 'cola-barra' + (enviados ? ' ok' : '');
+        if (enviados) setTimeout(() => this.pintar(), 6000);
+        return;
+      }
+      const conError = items.filter(i => i.error).length;
+      barra.className = 'cola-barra' + (conError ? ' err' : '') + (barra.classList.contains('abierta') ? ' abierta' : '');
+      barra.innerHTML =
+        `<div class="cola-resumen"><span>📶 ${items.length} registro(s) guardado(s) en la tableta, pendiente(s) de enviar` +
+        `${navigator.onLine ? '' : ' · sin internet'}${conError ? ` · ${conError} con error` : ''}</span>` +
+        `<span><button type="button" id="colaVer">Detalle</button><button type="button" id="colaEnviar">${this.procesando ? 'Enviando…' : 'Enviar ahora'}</button></span></div>` +
+        `<div class="cola-detalle">${items.map(i => `<div class="cola-item"><span>${_esc(i.etiqueta || i.formato)}` +
+          `${(i.fotos || []).length ? ` · fotos ${i.subidas}/${i.fotos.length}` : ''}` +
+          `${i.error ? `<br><b>Error:</b> ${_esc(i.error)}` : ''}</span>` +
+          `${i.error ? `<span><button type="button" data-creint="${_esc(i.k)}">Reintentar</button><button type="button" data-cdel="${_esc(i.k)}">Descartar</button></span>` : ''}</div>`).join('')}</div>`;
+    },
+
+    init() {
+      if (!window.indexedDB) return;
+      const st = document.createElement('style');
+      st.textContent = `.cola-barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;background:#1b2430;color:#fff;border-radius:14px;padding:0;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+        .cola-barra:empty{display:none}.cola-barra.ok{background:#1e7a3c;padding:14px 16px}.cola-barra.err{background:#8a1c14}
+        .cola-resumen{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px}
+        .cola-barra button{font:inherit;font-weight:700;border:none;border-radius:10px;min-height:42px;padding:0 14px;margin-left:6px;cursor:pointer;background:#fff;color:#1b2430}
+        .cola-detalle{display:none;border-top:1px solid rgba(255,255,255,.2);padding:8px 14px 12px;max-height:40vh;overflow:auto}
+        .cola-barra.abierta .cola-detalle{display:block}.cola-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;font-size:14px}`;
+      document.head.appendChild(st);
+      window.addEventListener('online', () => this.procesar());
+      window.addEventListener('offline', () => this.pintar());
+      setInterval(() => this.procesar(), 30000);
+      this.pintar().then(() => this.procesar());
+    }
+  };
+
+  /**
+   * Guarda con respaldo: si hay internet, llama al servidor normalmente.
+   * Si no hay (o se cae a medio guardar), guarda el registro y sus fotos en la tableta y regresa { encolado: true }.
+   * opciones = { formato, etiqueta, fn, args, fotos, pdfFn }
+   */
+  async function guardarConRespaldo(o) {
+    try {
+      return { r: await llamarConTiempo(o.fn, o.args, 60000) };
+    } catch (err) {
+      if (!esErrorDeRed(err)) throw err;
+      await Cola.encolar({ formato: o.formato, etiqueta: o.etiqueta, fn: o.fn, args: o.args, fotos: o.fotos || [], pdfFn: o.pdfFn || null });
+      return { encolado: true };
+    }
+  }
+  const MSG_ENCOLADO = '📶 Sin internet: el registro quedó <b>guardado en la tableta</b> y se enviará solo cuando regrese la conexión. ' +
+    'Puedes seguir capturando. <b>No borres los datos del navegador</b>; si cierras la app, se envía la próxima vez que la abras con internet.';
+
+  Cola.init();
+</script>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const CFG = window.APP_CONFIG || {};
+
+  function pintarEstado() {
+    $('estado').textContent = navigator.onLine ? 'En línea' : 'Sin internet';
+    $('estado').classList.toggle('off', !navigator.onLine);
+  }
+  window.addEventListener('online', pintarEstado);
+  window.addEventListener('offline', pintarEstado);
+  pintarEstado();
+
+  // Revisión: vive en la app web actual
+  if (CFG.appPrincipal && CFG.appPrincipal.indexOf('PEGA_AQUI') !== 0) $('lnkRevision').href = CFG.appPrincipal + '?f=REV';
+  else $('lnkRevision').hidden = true;
+
+  // ---------- configuración ----------
+  function msg(tipo, html) { const m = $('msg'); m.className = 'msg ' + tipo; m.innerHTML = html; }
+  function mostrarConfig(mostrar) {
+    $('cardConfig').hidden = !mostrar;
+    const a = FC.ajustes();
+    $('clave').value = a.clave; $('tableta').value = a.tableta;
+    $('infoTableta').textContent = 'Tableta: ' + (a.tableta || 'sin nombre') + ' · Clave: ' + (a.clave ? 'configurada' : 'falta');
+  }
+  if (!FC.apiConfigurada()) {
+    mostrarConfig(true);
+    msg('err', 'Falta poner la URL de la API en el archivo <b>config.js</b> del sitio.');
+  } else {
+    mostrarConfig(!FC.configurado() || /config=1/.test(location.search));
+  }
+  $('btnCambiar').addEventListener('click', () => { mostrarConfig(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('btnGuardarCfg').addEventListener('click', async () => {
+    const clave = $('clave').value.trim(), tableta = $('tableta').value.trim();
+    if (!clave || !tableta) { msg('err', 'Escribe la clave y el nombre de la tableta.'); return; }
+    FC.guardarAjustes(clave, tableta);
+    mostrarConfig(true);
+    if (!navigator.onLine) { msg('ok', 'Guardado. Se comprobará la clave cuando haya internet.'); return; }
+    msg('', ''); $('btnGuardarCfg').disabled = true; $('btnGuardarCfg').textContent = 'Probando…';
+    try {
+      const r = await FC.api('api_ping', []);
+      msg('ok', '✔ Conexión correcta con el servidor (' + r.hora + '). Ya puedes capturar.');
+      // Descarga los catálogos de todos los formatos para tenerlos sin internet
+      ['f002_inicio', 'f007_inicio', 'f021_inicio', 'f029_inicio', 'f030_inicio', 'f031_inicio', 'fpes_configuracion']
+        .forEach(fn => FC.api(fn, []).catch(() => {}));
+      setTimeout(() => { $('cardConfig').hidden = true; }, 2500);
+    } catch (e) {
+      msg('err', 'No se pudo conectar: ' + e.message);
+    } finally {
+      $('btnGuardarCfg').disabled = false; $('btnGuardarCfg').textContent = 'Guardar y probar conexión';
+    }
+  });
+
+  // Al abrir con internet, actualiza los catálogos para tenerlos sin conexión
+  if (FC.configurado() && navigator.onLine) {
+    ['f002_inicio', 'f007_inicio', 'f021_inicio', 'f029_inicio', 'f030_inicio', 'f031_inicio', 'fpes_configuracion']
+      .forEach(fn => FC.api(fn, []).catch(() => {}));
+  }
+
+  // ---------- instalar ----------
+  let promptInstalar = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; $('cardInstalar').classList.add('ver'); });
+  $('btnInstalar').addEventListener('click', async () => {
+    if (!promptInstalar) return;
+    promptInstalar.prompt();
+    await promptInstalar.userChoice;
+    promptInstalar = null;
+    $('cardInstalar').classList.remove('ver');
+  });
+</script>
+</body>
+</html>
