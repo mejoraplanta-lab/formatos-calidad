@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a3191f">
+<link rel="icon" href="icono-192.png">
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<meta charset="UTF-8">
+<title>FOR-CAL-001 · Registro de BPM's</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #eef1f4;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #5d6875;
+    --line: #d7dde4;
+    --brand: #a3191f;
+    --accent: #1f5fa0;
+    --accent-soft: #e6eff9;
+    --ok: #1e7a3c;
+    --ok-soft: #e4f3e8;
+    --bad: #b42318;
+    --bad-soft: #fdebe9;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Roboto, 'Segoe UI', Arial, sans-serif; font-size: 17px; }
+
+  /* Encabezado */
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .volver { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
+  .logo { font-style: italic; font-weight: 800; background: #fff; color: var(--brand); border-radius: 999px; padding: 3px 14px; font-size: 20px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; min-width: 220px; font-weight: 600; }
+  .codigo { font-size: 14px; opacity: .9; white-space: nowrap; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 18px; margin: 0 0 14px; }
+  .nota { font-size: 14px; color: var(--muted); margin: -6px 0 12px; line-height: 1.45; }
+
+  /* Rejillas */
+  .grid { display: grid; gap: 12px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .mt { margin-top: 12px; }
+
+  /* Campos */
+  label.f, .lbl { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .lbl { margin-bottom: 6px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: #fff; border: 1.5px solid #c3cbd4; border-radius: 10px; padding: 10px 12px; min-height: 50px; width: 100%; }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input[readonly] { background: #f2f4f6; color: var(--muted); }
+  input.grande { font-size: 24px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+  .invalid { border-color: var(--bad) !important; background: var(--bad-soft); }
+  input.fuera { border-color: var(--bad) !important; background: var(--bad-soft); color: var(--bad); }
+
+  /* Botones de opción */
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; border-radius: 12px; }
+  .seg button { flex: 1; min-height: 54px; border-radius: 12px; border: 1.5px solid #c3cbd4; background: #fff; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; padding: 6px 10px; }
+  .seg button small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+  .seg button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .seg button.on.si { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+  .seg button.on.no { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+  .seg.invalid { outline: 2px solid var(--bad); outline-offset: 3px; background: transparent; }
+  .rango { margin-top: 10px; font-size: 14px; color: var(--accent); }
+
+  /* Tarjetas de renglón (tarimas, muestras…) */
+  .tarima { border: 1.5px solid var(--line); border-left: 6px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fbfcfd; }
+  .tarima.alerta, .tarima.rechazo { border-left-color: var(--bad); }
+  .tarima.aceptada { border-left-color: var(--ok); }
+  .t-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
+  .t-head b { font-size: 17px; }
+  .temp { display: flex; gap: 6px; }
+  .temp input { flex: 1; }
+  .pm { min-width: 52px; border-radius: 10px; border: 1.5px solid #c3cbd4; background: #fff; font: inherit; font-size: 20px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .resultado { min-height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; letter-spacing: .5px; background: #f2f4f6; color: var(--muted); }
+  .resultado.ok { background: var(--ok-soft); color: var(--ok); }
+  .resultado.bad { background: var(--bad-soft); color: var(--bad); }
+
+  /* Botones */
+  .btn { min-height: 52px; border-radius: 12px; border: none; font: inherit; font-weight: 700; cursor: pointer; padding: 0 18px; }
+  .btn.add { width: 100%; background: #fff; border: 1.5px dashed var(--accent); color: var(--accent); }
+  .btn.cam { width: 100%; background: var(--accent); color: #fff; }
+  .btn.cam:disabled, .btn.add:disabled { opacity: .5; cursor: default; }
+  .btn.del { min-height: 42px; background: #fff; color: var(--bad); border: 1px solid #f0c4bf; font-weight: 600; font-size: 15px; padding: 0 12px; }
+  .btn.main { width: 100%; min-height: 62px; font-size: 19px; background: var(--ok); color: #fff; }
+  .btn.main:disabled { background: #8f9a94; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--muted); font-weight: 600; font-size: 15px; margin-top: 8px; width: 100%; }
+
+  /* Resumen y mensajes */
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .resumen div { background: #f2f4f6; border-radius: 12px; padding: 10px; text-align: center; }
+  .resumen b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .resumen span { font-size: 13px; color: var(--muted); }
+  .resumen .malo { background: var(--bad-soft); color: var(--bad); }
+  .resumen .malo span { color: var(--bad); }
+  .msg { margin-top: 12px; padding: 12px 14px; border-radius: 12px; display: none; line-height: 1.5; }
+  .msg.ok { display: block; background: var(--ok-soft); color: var(--ok); }
+  .msg.err { display: block; background: var(--bad-soft); color: var(--bad); }
+  .msg a { color: inherit; font-weight: 700; }
+  .msg button { margin-top: 8px; min-height: 46px; border-radius: 10px; border: none; background: var(--bad); color: #fff; font: inherit; font-weight: 700; padding: 0 16px; cursor: pointer; }
+
+  /* Evidencias */
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .fotos:empty { display: none; }
+  .foto { border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: #fbfcfd; }
+  .foto img { width: 100%; height: 150px; object-fit: cover; display: block; background: #e9edf1; }
+  .foto .pie { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .foto .pie div { display: flex; align-items: center; justify-content: space-between; }
+  .foto input { min-height: 44px; font-size: 15px; }
+  .botones-foto { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Lista de registros */
+  .dia { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .dia label { flex: 0 1 260px; }
+  .dia .btn, .lista .btn { min-height: 50px; display: inline-flex; align-items: center; text-decoration: none; background: var(--accent-soft); color: var(--accent); font-size: 15px; }
+  .lista .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .lista .item:last-child { border-bottom: none; }
+  .lista .txt { flex: 1; min-width: 220px; }
+  .lista small { display: block; color: var(--muted); margin-top: 2px; }
+  .lista small.alerta { color: var(--bad); }
+  .vacio { color: var(--muted); font-size: 15px; }
+
+  /* Menú de inicio */
+  .formatos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .formato { display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--brand); border-radius: 14px; padding: 18px; color: var(--ink); text-decoration: none; min-height: 96px; }
+  .formato:active { background: #f6f7f9; }
+  .formato .ico { font-size: 34px; }
+  .formato b { display: block; font-size: 18px; }
+  .formato small { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; }
+  .formato .cod { font-size: 13px; font-weight: 700; color: var(--brand); letter-spacing: .3px; }
+
+  @media (max-width: 900px) { .g4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .g3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .g4, .g3, .g2, .botones-foto { grid-template-columns: 1fr; } }
+</style>
+
+<style>
+  .turno-info { margin-top: 10px; font-size: 15px; color: var(--muted); min-height: 20px; }
+  .turno-info b { color: var(--ink); }
+  .turno-info.lleno { color: var(--bad); font-weight: 600; }
+  .seg-turno { flex-wrap: nowrap; }
+  .seg-turno button { min-width: 0; padding: 6px 4px; }
+
+  .barra-conc { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+  .barra-conc .btn { background: var(--ok-soft); color: var(--ok); min-height: 48px; }
+  .conc { border: 1.5px solid var(--line); border-left: 6px solid #c3cbd4; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #fbfcfd; }
+  .conc.si { border-left-color: var(--ok); }
+  .conc.no { border-left-color: var(--bad); background: #fffafa; }
+  .conc.invalid { outline: 2px solid var(--bad); outline-offset: 2px; }
+  .c-head { display: flex; align-items: center; gap: 10px; }
+  .c-num { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #e9edf1; color: var(--muted); font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .conc.si .c-num { background: var(--ok-soft); color: var(--ok); }
+  .conc.no .c-num { background: var(--bad-soft); color: var(--bad); }
+  .c-txt { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 16px; line-height: 1.3; }
+  .c-head .seg { flex: 0 0 280px; flex-wrap: nowrap; }
+  .c-head .seg button { min-height: 50px; padding: 6px 4px; }
+  .c-cam { flex: 0 0 56px; min-height: 50px; min-width: 56px; border-radius: 12px; border: 1.5px solid #c3cbd4; background: #fff; font-size: 22px; cursor: pointer; position: relative; }
+  .c-cam .n { position: absolute; top: -7px; right: -7px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; border-radius: 999px; min-width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
+  .c-extra { margin-top: 10px; padding-left: 44px; display: flex; flex-direction: column; gap: 10px; }
+  .c-extra:empty { display: none; }
+  .c-fotos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .c-foto { position: relative; width: 92px; height: 92px; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--line); background: #e9edf1; }
+  .c-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .c-foto button { position: absolute; top: 3px; right: 3px; width: 30px; height: 30px; border-radius: 50%; border: none; background: rgba(0,0,0,.65); color: #fff; font-size: 16px; cursor: pointer; }
+  .c-addfoto { display: flex; gap: 8px; }
+  .c-addfoto button { min-height: 46px; border-radius: 10px; border: 1.5px dashed var(--accent); background: #fff; color: var(--accent); font: inherit; font-weight: 700; font-size: 15px; padding: 0 14px; cursor: pointer; }
+  .c-req { font-size: 14px; font-weight: 700; color: var(--bad); }
+  .c-req.ok { color: var(--ok); }
+
+  .turno-lista h3 { font-size: 16px; margin: 14px 0 4px; display: flex; gap: 10px; align-items: center; }
+  .turno-lista h3 small { font-weight: 600; color: var(--muted); font-size: 14px; }
+  .falla { font-size: 14px; color: var(--bad); margin-top: 3px; }
+  .falla span { color: var(--muted); }
+  .lista .btn.anular { background: #fff; color: var(--bad); border: 1px solid #f0c4bf; }
+  @media (max-width: 640px) { .c-extra { padding-left: 0; } .c-head { flex-wrap: wrap; } .c-txt { flex-basis: calc(100% - 50px); } .c-head .seg { flex: 1 1 auto; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="volver" href="./index.html" target="_top">← Formatos</a>
+  <h1>Registro de BPM's · Buenas prácticas de manufactura</h1>
+  <span class="codigo">FOR-CAL-001 · Rev. 00</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Datos de la revisión</h2>
+    <div class="grid g3">
+      <label class="f">Fecha<input type="date" id="fecha"></label>
+      <label class="f">Hora de la revisión<input type="time" id="hora"></label>
+      <div>
+        <span class="lbl">Turno</span>
+        <div class="seg seg-turno" id="segTurno">
+          <button type="button" data-v="1">1er</button>
+          <button type="button" data-v="2">2do</button>
+          <button type="button" data-v="3">3er</button>
+        </div>
+      </div>
+    </div>
+    <div class="turno-info" id="turnoInfo"></div>
+  </section>
+
+  <section class="card">
+    <h2>Conceptos</h2>
+    <p class="nota">Marca cada concepto como <b>Cumple</b> o <b>No cumple</b>. Puedes agregar fotos a cualquier concepto con 📷. Si un concepto <b>no cumple</b>, es obligatorio poner <b>al menos una foto</b> y la <b>acción correctiva</b>.</p>
+    <div class="barra-conc">
+      <span class="nota" style="margin:0" id="avance"></span>
+      <button type="button" class="btn" id="btnTodos">✓ Marcar los demás como Cumple</button>
+    </div>
+    <div id="conceptos"></div>
+    <input type="file" id="inCamara" accept="image/*" capture="environment" hidden>
+    <input type="file" id="inFotos" accept="image/*" multiple hidden>
+  </section>
+
+  <section class="card">
+    <div class="resumen" id="resumen"></div>
+    <button type="button" class="btn main" id="btnGuardar">Guardar revisión y actualizar PDF del día</button>
+    <button type="button" class="btn ghost" id="btnDescartar">Descartar captura</button>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Revisiones del día</h2>
+    <div class="dia">
+      <label class="f">Día<input type="date" id="fechaLista"></label>
+      <span id="pdfDia"></span>
+    </div>
+    <div class="lista turno-lista mt" id="lista"></div>
+  </section>
+</main>
+
+<script>
+  // ================= GUARDADO SIN INTERNET (compartido) =================
+  // Independiente del resto: lo pueden incluir todas las páginas, incluso las que no usan ComunCliente.
+  function _uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function _esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function _llamar(fn, ...args) {
+    return new Promise((res, rej) => { google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); });
+  }
+
+  /** Igual que llamar, pero si el servidor no responde en `ms` lo toma como falla de red. */
+  function llamarConTiempo(fn, args, ms) {
+    if (!navigator.onLine) return Promise.reject(new Error('Sin conexión a internet'));
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('Tiempo de espera agotado: sin conexión estable')), ms || 45000);
+      _llamar(fn, ...(args || [])).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+    });
+  }
+
+  /** ¿El error fue por falta de internet (y no por un dato inválido)? */
+  function esErrorDeRed(err) {
+    const m = String((err && err.message) || err || '');
+    return !navigator.onLine || /network|red\b|http 0|connection|conexi|failed to fetch|tiempo de espera|timeout|sin conexi/i.test(m);
+  }
+
+
+  // ================= COLA SIN CONEXIÓN =================
+  // Si se va el internet al guardar, el registro (con sus fotos) se guarda en la tableta (IndexedDB)
+  // y se envía solo cuando regresa la conexión: al volver el internet, cada 30 s, o al abrir la app.
+  // El servidor no duplica registros: cada captura lleva su "clave" única y las fotos su número.
+  const Cola = {
+    _db: null,
+    procesando: false,
+
+    abrir() {
+      if (this._db) return Promise.resolve(this._db);
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('formatosCalidad', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('cola', { keyPath: 'k' });
+        req.onsuccess = () => { this._db = req.result; res(this._db); };
+        req.onerror = () => rej(req.error);
+      });
+    },
+    async _tx(modo, fn) {
+      const db = await this.abrir();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('cola', modo);
+        const st = tx.objectStore('cola');
+        const out = fn(st);
+        tx.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
+        tx.onerror = () => rej(tx.error);
+      });
+    },
+    async todos() {
+      const v = await this._tx('readonly', st => st.getAll());
+      return (v || []).sort((a, b) => a.creado - b.creado);
+    },
+    poner(it) { return this._tx('readwrite', st => st.put(it)); },
+    quitar(k) { return this._tx('readwrite', st => st.delete(k)); },
+
+    /** it = { formato, etiqueta, fn, args, fotos, subidas, id, pdfFn } */
+    async encolar(it) {
+      await this.poner(Object.assign({ k: _uid(), creado: Date.now(), fn: null, args: null, fotos: [], subidas: 0, id: null, pdfFn: null, error: '' }, it));
+      this.pintar();
+    },
+
+    async procesar() {
+      if (this.procesando || !navigator.onLine) return;
+      this.procesando = true;
+      let enviados = 0;
+      try {
+        for (const it of await this.todos()) {
+          if (it.error) continue;   // los que tuvieron error del servidor esperan a que alguien los revise
+          try {
+            if (it.fn && !it.id) {
+              const r = await llamarConTiempo(it.fn, it.args, 60000);
+              if (r && r.ok === false) { it.error = r.mensaje || 'El servidor rechazó el registro.'; await this.poner(it); continue; }
+              it.id = (r && (r.id || r.guardadoId)) || 'sin-id';
+              await this.poner(it);
+            }
+            while (it.id !== 'sin-id' && it.subidas < (it.fotos || []).length) {
+              const f = it.fotos[it.subidas];
+              const x = await llamarConTiempo('subirEvidencia', [it.formato, it.id, f.num, f.desc, f.data], 90000);
+              if (!x || !x.ok) throw new Error((x && x.mensaje) || 'No se pudo subir una foto.');
+              it.subidas++;
+              await this.poner(it);
+            }
+            if (it.pdfFn && it.id !== 'sin-id') {
+              try { await llamarConTiempo(it.pdfFn, [it.id], 120000); } catch (e) { if (esErrorDeRed(e)) throw e; }
+            }
+            await this.quitar(it.k);
+            enviados++;
+          } catch (err) {
+            if (esErrorDeRed(err)) break;          // se volvió a ir el internet: se intenta más tarde
+            it.error = err.message || String(err);  // error del servidor: queda marcado para revisarlo
+            await this.poner(it);
+          }
+        }
+      } finally {
+        this.procesando = false;
+        await this.pintar(enviados);
+      }
+    },
+
+    async pintar(enviados) {
+      let barra = document.getElementById('colaBarra');
+      if (!barra) {
+        barra = document.createElement('div');
+        barra.id = 'colaBarra';
+        barra.className = 'cola-barra';
+        document.body.appendChild(barra);
+        barra.addEventListener('click', e => {
+          if (e.target.id === 'colaEnviar') this.procesar();
+          const re = e.target.closest('[data-creint]');
+          if (re) {
+            this.todos().then(items => {
+              const it = items.find(x => x.k === re.dataset.creint);
+              if (it) { it.error = ''; this.poner(it).then(() => this.procesar()); }
+            });
+          }
+          const d = e.target.closest('[data-cdel]');
+          if (d) {
+            if (d.dataset.armed) { this.quitar(d.dataset.cdel).then(() => this.pintar()); }
+            else { d.dataset.armed = '1'; d.textContent = '¿Descartar?'; setTimeout(() => { if (d.isConnected) { delete d.dataset.armed; d.textContent = 'Descartar'; } }, 3000); }
+          }
+          if (e.target.id === 'colaVer') barra.classList.toggle('abierta');
+        });
+      }
+      let items = [];
+      try { items = await this.todos(); } catch (e) {}
+      document.body.style.paddingBottom = items.length ? '110px' : '';   // que la barra no tape el final de la página
+      if (!items.length) {
+        barra.innerHTML = enviados ? `✔ Se enviaron ${enviados} registro(s) que estaban guardados en la tableta.` : '';
+        barra.className = 'cola-barra' + (enviados ? ' ok' : '');
+        if (enviados) setTimeout(() => this.pintar(), 6000);
+        return;
+      }
+      const conError = items.filter(i => i.error).length;
+      barra.className = 'cola-barra' + (conError ? ' err' : '') + (barra.classList.contains('abierta') ? ' abierta' : '');
+      barra.innerHTML =
+        `<div class="cola-resumen"><span>📶 ${items.length} registro(s) guardado(s) en la tableta, pendiente(s) de enviar` +
+        `${navigator.onLine ? '' : ' · sin internet'}${conError ? ` · ${conError} con error` : ''}</span>` +
+        `<span><button type="button" id="colaVer">Detalle</button><button type="button" id="colaEnviar">${this.procesando ? 'Enviando…' : 'Enviar ahora'}</button></span></div>` +
+        `<div class="cola-detalle">${items.map(i => `<div class="cola-item"><span>${_esc(i.etiqueta || i.formato)}` +
+          `${(i.fotos || []).length ? ` · fotos ${i.subidas}/${i.fotos.length}` : ''}` +
+          `${i.error ? `<br><b>Error:</b> ${_esc(i.error)}` : ''}</span>` +
+          `${i.error ? `<span><button type="button" data-creint="${_esc(i.k)}">Reintentar</button><button type="button" data-cdel="${_esc(i.k)}">Descartar</button></span>` : ''}</div>`).join('')}</div>`;
+    },
+
+    init() {
+      if (!window.indexedDB) return;
+      const st = document.createElement('style');
+      st.textContent = `.cola-barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;background:#1b2430;color:#fff;border-radius:14px;padding:0;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+        .cola-barra:empty{display:none}.cola-barra.ok{background:#1e7a3c;padding:14px 16px}.cola-barra.err{background:#8a1c14}
+        .cola-resumen{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px}
+        .cola-barra button{font:inherit;font-weight:700;border:none;border-radius:10px;min-height:42px;padding:0 14px;margin-left:6px;cursor:pointer;background:#fff;color:#1b2430}
+        .cola-detalle{display:none;border-top:1px solid rgba(255,255,255,.2);padding:8px 14px 12px;max-height:40vh;overflow:auto}
+        .cola-barra.abierta .cola-detalle{display:block}.cola-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;font-size:14px}`;
+      document.head.appendChild(st);
+      window.addEventListener('online', () => this.procesar());
+      window.addEventListener('offline', () => this.pintar());
+      setInterval(() => this.procesar(), 30000);
+      this.pintar().then(() => this.procesar());
+    }
+  };
+
+  /**
+   * Guarda con respaldo: si hay internet, llama al servidor normalmente.
+   * Si no hay (o se cae a medio guardar), guarda el registro y sus fotos en la tableta y regresa { encolado: true }.
+   * opciones = { formato, etiqueta, fn, args, fotos, pdfFn }
+   */
+  async function guardarConRespaldo(o) {
+    try {
+      return { r: await llamarConTiempo(o.fn, o.args, 60000) };
+    } catch (err) {
+      if (!esErrorDeRed(err)) throw err;
+      await Cola.encolar({ formato: o.formato, etiqueta: o.etiqueta, fn: o.fn, args: o.args, fotos: o.fotos || [], pdfFn: o.pdfFn || null });
+      return { encolado: true };
+    }
+  }
+  const MSG_ENCOLADO = '📶 Sin internet: el registro quedó <b>guardado en la tableta</b> y se enviará solo cuando regrese la conexión. ' +
+    'Puedes seguir capturando. <b>No borres los datos del navegador</b>; si cierras la app, se envía la próxima vez que la abras con internet.';
+
+  Cola.init();
+</script>
+
+<script>
+  // ================= UTILIDADES =================
+  const $ = id => document.getElementById(id);
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function hoyISO() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+  function horaAhora() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function esNumero(v) { return String(v).trim() !== '' && isFinite(Number(v)); }
+
+  function mensaje(tipo, html) {
+    const el = $('msg');
+    el.className = 'msg ' + (tipo || '');
+    el.innerHTML = html || '';
+  }
+
+  /** Llama una función del servidor y devuelve una promesa. */
+  function llamar(fn, ...args) {
+    return new Promise((res, rej) => {
+      google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
+    });
+  }
+
+  /** Marca los botones de un grupo .seg según el valor elegido. */
+  function pintarSeg(cont, valor) {
+    cont.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === valor));
+  }
+
+  /** Botón que pide un segundo toque para confirmar (quitar, descartar…). */
+  function dosToques(btn, textoConfirmar, accion) {
+    if (btn.dataset.armed) {
+      delete btn.dataset.armed;
+      btn.textContent = btn.dataset.txt;
+      accion();
+      return;
+    }
+    btn.dataset.txt = btn.textContent;
+    btn.dataset.armed = '1';
+    btn.textContent = textoConfirmar;
+    setTimeout(() => {
+      if (btn.isConnected && btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.txt; }
+    }, 3000);
+  }
+
+  // ================= CAMPOS NUMÉRICOS =================
+  // Cualquier input con data-num solo acepta números mientras se escribe:
+  //   entero → solo dígitos
+  //   dec    → dígitos y un punto
+  //   temp   → signo menos al inicio, máx. 2 enteros y 2 decimales (ej. -18.25)
+  //   pct    → máx. 3 enteros y 2 decimales, hasta 100
+  //   peso   → máx. 4 enteros y 2 decimales (xxxx.xx)
+  // Opcional: data-max="2" limita el número de caracteres.
+  function limpiarNumero(v, tipo) {
+    v = String(v).replace(/,/g, '.');
+    const lim = { temp: [2, 2], pct: [3, 2], peso: [4, 2] }[tipo];
+    let s = '', punto = false, enteros = 0, decimales = 0;
+    for (const ch of v) {
+      if (ch >= '0' && ch <= '9') {
+        if (lim && (punto ? decimales >= lim[1] : enteros >= lim[0])) continue;
+        if (punto) decimales++; else enteros++;
+        s += ch;
+      } else if (ch === '.' && tipo !== 'entero' && !punto) { punto = true; s += ch; }
+      else if (ch === '-' && tipo === 'temp' && s === '') s += ch;
+    }
+    if (tipo === 'pct' && Number(s) > 100) s = s.slice(0, -1);
+    return s;
+  }
+  // Se ejecuta en fase de captura, antes que los demás eventos de la página.
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.num) return;
+    let limpio = limpiarNumero(el.value, el.dataset.num);
+    if (el.dataset.max) limpio = limpio.slice(0, +el.dataset.max);
+    if (limpio !== el.value) el.value = limpio;
+  }, true);
+
+  // ================= BORRADOR LOCAL =================
+  // Guarda la captura en la tableta para recuperarla si se recarga la página.
+  function Borrador(clave) {
+    return {
+      guardar(obj) { try { localStorage.setItem(clave, JSON.stringify(obj)); } catch (e) {} },
+      borrar() { try { localStorage.removeItem(clave); } catch (e) {} },
+      cargar() {
+        try {
+          const b = JSON.parse(localStorage.getItem(clave) || 'null');
+          if (b && b.clave) return b;
+        } catch (e) {}
+        return null;
+      }
+    };
+  }
+
+  // ================= LISTA CON OPCIÓN "NUEVO" =================
+  // Un <select> con las opciones del catálogo y una última opción para escribir uno nuevo.
+  //   leer()               → { valor, otro }
+  //   escribir(valor, otro) → guarda en el estado
+  function ListaConNuevo(selId, inputId, textoNuevo, leer, escribir) {
+    const OTRO = '__otro__';
+    const sel = $(selId), inp = $(inputId);
+    let opciones = [];
+    function render() {
+      const { valor, otro: marcado } = leer();
+      const actual = String(valor || '');
+      const enLista = opciones.find(c => c.toLowerCase() === actual.toLowerCase());
+      const otro = marcado || (actual && !enLista);
+      sel.innerHTML = '<option value="">Selecciona…</option>' +
+        opciones.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+        `<option value="${OTRO}">${esc(textoNuevo)}</option>`;
+      sel.value = otro ? OTRO : (enLista || '');
+      inp.hidden = !otro;
+      inp.value = otro ? actual : '';
+    }
+    sel.addEventListener('change', () => {
+      sel.classList.remove('invalid');
+      if (sel.value === OTRO) {
+        escribir('', true);
+        inp.hidden = false; inp.value = ''; inp.focus();
+      } else {
+        escribir(sel.value, false);
+        inp.hidden = true;
+      }
+    });
+    inp.addEventListener('input', () => { inp.classList.remove('invalid'); escribir(inp.value, true); });
+    // Si escriben uno que ya existe, se selecciona el de la lista.
+    inp.addEventListener('change', () => {
+      const v = inp.value.trim();
+      const existe = opciones.find(c => c.toLowerCase() === v.toLowerCase());
+      if (existe) { escribir(existe, false); render(); }
+    });
+    return {
+      setOpciones(a) { opciones = a || []; render(); },
+      render,
+      campoInvalido() { return leer().otro ? inp : sel; }
+    };
+  }
+
+  // ================= EVIDENCIAS (fotos) =================
+  // Usa la sección de SeccionEvidencias.html. Las fotos viven en memoria hasta guardar.
+  const Evidencias = {
+    fotos: [],          // { data: dataURL comprimido, desc }
+    max: 15,
+    maxLado: 1600,      // tamaño máximo (px) del lado mayor al comprimir; una página puede bajarlo
+    pendiente: null,    // subida interrumpida, para reintentar
+
+    init() {
+      $('btnCamara').addEventListener('click', () => $('inCamara').click());
+      $('btnFoto').addEventListener('click', () => $('inFotos').click());
+      $('inCamara').addEventListener('change', e => this.agregar(e));
+      $('inFotos').addEventListener('change', e => this.agregar(e));
+      $('fotos').addEventListener('input', e => {
+        const i = e.target.dataset.fdesc;
+        if (i !== undefined) this.fotos[+i].desc = e.target.value;
+      });
+      $('fotos').addEventListener('click', e => {
+        const b = e.target.closest('[data-fdel]');
+        if (!b) return;
+        this.fotos.splice(+b.dataset.fdel, 1);
+        this.render();
+      });
+      this.render();
+    },
+
+    render() {
+      $('fotos').innerHTML = this.fotos.map((f, i) => `
+        <div class="foto">
+          <img src="${f.data}" alt="Evidencia ${i + 1}">
+          <div class="pie">
+            <div><b>Foto ${i + 1}</b><button type="button" class="btn del" data-fdel="${i}">Quitar</button></div>
+            <input data-fdesc="${i}" maxlength="60" placeholder="Descripción (opcional)" value="${esc(f.desc)}">
+          </div>
+        </div>`).join('');
+      const lleno = this.fotos.length >= this.max;
+      $('btnCamara').disabled = lleno;
+      $('btnFoto').disabled = lleno;
+      $('btnCamara').textContent = lleno ? `Máximo ${this.max} fotos` : '📷 Tomar foto';
+      $('btnFoto').textContent = lleno ? `Máximo ${this.max} fotos` : '🖼 Elegir de la galería';
+    },
+
+    comprimir(file) {
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, (this.maxLado || 1600) / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k);
+          c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          res(c.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen ' + file.name)); };
+        img.src = url;
+      });
+    },
+
+    async agregar(e) {
+      const archivos = [...e.target.files].slice(0, this.max - this.fotos.length);
+      e.target.value = '';
+      if (!archivos.length) return;
+      $('btnCamara').disabled = true;
+      $('btnFoto').disabled = true;
+      $('btnFoto').textContent = 'Procesando…';
+      for (const f of archivos) {
+        try { this.fotos.push({ data: await this.comprimir(f), desc: '' }); }
+        catch (err) { mensaje('err', esc(err.message)); }
+      }
+      this.render();
+      const ultima = $('fotos').lastElementChild;
+      if (ultima) ultima.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+
+    /** Saca las fotos para subirlas y deja la sección vacía. */
+    tomar() {
+      const lista = this.fotos.map((f, i) => ({ num: i + 1, desc: f.desc, data: f.data }));
+      this.fotos = [];
+      this.render();
+      return lista;
+    },
+
+    limpiar() { this.fotos = []; this.render(); },
+
+    /** Sube las fotos una por una. Devuelve { total, carpeta } o { error, subidas, total, carpeta }. */
+    // extra (opcional): { etiqueta, pdfFn } para la cola sin conexión
+    async subir(formato, id, lista, desde, carpeta, progreso, extra) {
+      for (let i = desde || 0; i < lista.length; i++) {
+        if (progreso) progreso(i, lista.length);
+        try {
+          const x = await llamarConTiempo('subirEvidencia', [formato, id, lista[i].num, lista[i].desc, lista[i].data], 90000);
+          if (!x || !x.ok) throw new Error((x && x.mensaje) || 'error desconocido');
+          carpeta = x.carpeta || carpeta;
+        } catch (err) {
+          if (esErrorDeRed(err)) {
+            // Sin internet: las fotos que faltan se guardan en la tableta y se envían solas después
+            await Cola.encolar({ formato, etiqueta: (extra && extra.etiqueta) || 'Fotos de evidencia',
+              id, fotos: lista, subidas: i, pdfFn: extra && extra.pdfFn });
+            this.pendiente = null;
+            return { encolado: true, subidas: i, total: lista.length, carpeta };
+          }
+          this.pendiente = { formato, id, lista, desde: i, carpeta, extra };
+          return { error: err.message || String(err), subidas: i, total: lista.length, carpeta };
+        }
+      }
+      this.pendiente = null;
+      return { total: lista.length, carpeta };
+    },
+
+    reintentar(progreso) {
+      const p = this.pendiente;
+      return this.subir(p.formato, p.id, p.lista, p.desde, p.carpeta, progreso, p.extra);
+    }
+  };
+
+  /** Texto para el mensaje final según cómo terminó la subida de fotos. */
+  function htmlEvidencias(ev) {
+    if (!ev) return '';
+    if (ev.encolado) {
+      return `<br>Se subieron ${ev.subidas} de ${ev.total} fotos. Se fue el internet: las demás quedaron guardadas en la tableta y se enviarán solas cuando regrese la conexión.`;
+    }
+    if (ev.error) {
+      return `<br>Fotos de evidencia: se subieron ${ev.subidas} de ${ev.total} (${esc(ev.error)}). No cierres esta página.` +
+        `<br><button type="button" id="btnReintentarFotos">Reintentar fotos</button>`;
+    }
+    return `<br>${ev.total} foto(s) de evidencia guardadas` +
+      (ev.carpeta ? ` · <a href="${esc(ev.carpeta)}" target="_blank" rel="noopener">Ver carpeta</a>` : '') + '.';
+  }
+</script>
+
+<script>
+  const F = '001';
+  const TEXTO_BOTON = 'Guardar revisión y actualizar PDF del día';
+  const B = Borrador('forcal001_borrador_v1');
+  const CLAVE_FOTOS = 'forcal001_fotos_v1';
+  // Misma lista que F001_CONCEPTOS (F001.gs). Al abrir con internet se toma la del servidor.
+  let CONCEPTOS = [
+    'Equipo Protección Personal (Botas/Bata/Mandil/Lentes/Guantes)',
+    'Uso correcto de cofia y cubrebocas',
+    'Mujeres sin maquillaje/Hombres sin barba',
+    'Uso de joyería y accesorios (anillos, pulseras, etc)',
+    'Uñas cortas, limpias y sin esmalte',
+    'Lavado de manos correcto',
+    'Ropa de trabajo en desuso',
+    'Uso de celulares (Personal no autorizado)',
+    'No fumar, beber, masticar o escupir',
+    'Evita el uso de perfume o fragancia',
+    'No presente enfermedad infecciosa',
+    'Evitar manipulación de nariz, estornudos o toser sobre producto',
+    'Evita exponer cortadas o heridas al producto',
+    'Área de trabajo limpia',
+    'Materia Orgánica en pisos y paredes',
+    'Encharcamiento en pisos y paredes',
+    'Control de Plagas (Insectos/Roedores/Aves)',
+    'Cumplimiento de Código de Colores',
+    'Control de accesos (Cerradas, limpias y sin deterioro)',
+    'Equipos limpios y sanitizados',
+    'Separación crudo/cocido, químicos y materia prima',
+    'Contaminación cruzada',
+    'Materiales debidamente identificados'
+  ];
+  let ACCION_OBLIGATORIA = true, MAX_FOTOS = 4, POR_TURNO = 3;
+  let estado, fotos = {}, guardando = false, ultimoR = null, fotoDe = -1, DIA = null;
+  Evidencias.maxLado = 1280;   // fotos más ligeras: pueden ser varias por revisión
+
+  // ---------- estado ----------
+  function turnoDe(hora) {
+    const h = parseInt(String(hora).slice(0, 2), 10);
+    return isNaN(h) ? '' : h < 8 ? '1' : h < 17 ? '2' : '3';
+  }
+  function nuevoEstado() {
+    const hora = horaAhora();
+    return {
+      clave: uid(), fecha: hoyISO(), hora, turno: turnoDe(hora), turnoManual: false,
+      resultados: CONCEPTOS.map(c => ({ c, r: '', accion: '' }))
+    };
+  }
+  function tieneDatos(e) { return (e.resultados || []).some(x => x.r || x.accion); }
+  function nFotos(i) { return (fotos[i] || []).length; }
+  function guardarFotos() {
+    try { localStorage.setItem(CLAVE_FOTOS, JSON.stringify({ clave: estado.clave, fotos })); }
+    catch (e) { try { localStorage.removeItem(CLAVE_FOTOS); } catch (x) {} }   // no cupo: se quedan solo en memoria
+  }
+  function cargarFotos(clave) {
+    try {
+      const f = JSON.parse(localStorage.getItem(CLAVE_FOTOS) || 'null');
+      if (f && f.clave === clave && f.fotos) return f.fotos;
+    } catch (e) {}
+    return {};
+  }
+  /** Ajusta los resultados del borrador a la lista de conceptos vigente (por texto). */
+  function alinearConceptos() {
+    const prev = estado.resultados || [];
+    const fotosPrev = fotos;
+    const nuevasFotos = {};
+    estado.resultados = CONCEPTOS.map((c, i) => {
+      const j = prev.findIndex(x => x.c === c);
+      if (j >= 0 && fotosPrev[j]) nuevasFotos[i] = fotosPrev[j];
+      return j >= 0 ? prev[j] : { c, r: '', accion: '' };
+    });
+    fotos = nuevasFotos;
+  }
+
+  // ---------- render ----------
+  function htmlConcepto(i) {
+    const x = estado.resultados[i];
+    const no = x.r === 'No cumple';
+    const nf = nFotos(i);
+    const muestraExtra = no || nf;
+    return `
+      <div class="c-head">
+        <span class="c-num">${i + 1}</span>
+        <span class="c-txt">${esc(CONCEPTOS[i])}</span>
+        <div class="seg">
+          <button type="button" class="si${x.r === 'Cumple' ? ' on' : ''}" data-v="Cumple">✓ Cumple</button>
+          <button type="button" class="no${no ? ' on' : ''}" data-v="No cumple">✗ No cumple</button>
+        </div>
+        <button type="button" class="c-cam" data-cam title="Tomar foto">📷${nf ? `<span class="n">${nf}</span>` : ''}</button>
+      </div>
+      ${muestraExtra ? `<div class="c-extra">
+        ${no ? `<label class="f">Acción correctiva${ACCION_OBLIGATORIA ? '' : ' (opcional)'}<input data-acc maxlength="300" value="${esc(x.accion)}" placeholder="¿Qué se hizo para corregirlo?"></label>` : ''}
+        <div class="c-fotos">
+          ${(fotos[i] || []).map((f, k) => `<div class="c-foto"><img src="${f}" alt="Foto ${k + 1}"><button type="button" data-fdel="${k}" aria-label="Quitar foto">×</button></div>`).join('')}
+          ${nf < MAX_FOTOS ? `<div class="c-addfoto"><button type="button" data-cam>📷 Tomar foto</button><button type="button" data-gal>🖼 Galería</button></div>` : `<small>Máximo ${MAX_FOTOS} fotos</small>`}
+        </div>
+        ${no ? `<span class="c-req${nf ? ' ok' : ''}">${nf ? '✓ Evidencia agregada' : 'Foto obligatoria: este concepto no cumple'}</span>` : ''}
+      </div>` : ''}`;
+  }
+  function claseConcepto(i) {
+    const r = estado.resultados[i].r;
+    return 'conc' + (r === 'Cumple' ? ' si' : r === 'No cumple' ? ' no' : '');
+  }
+  function renderConcepto(i) {
+    const el = document.querySelector(`.conc[data-i="${i}"]`);
+    if (!el) return;
+    el.className = claseConcepto(i);
+    el.innerHTML = htmlConcepto(i);
+  }
+  function renderConceptos() {
+    $('conceptos').innerHTML = CONCEPTOS.map((c, i) => `<div class="${claseConcepto(i)}" data-i="${i}">${htmlConcepto(i)}</div>`).join('');
+    actualizarResumen();
+  }
+  function actualizarResumen() {
+    const rs = estado.resultados;
+    const si = rs.filter(x => x.r === 'Cumple').length, no = rs.filter(x => x.r === 'No cumple').length;
+    const ev = si + no, total = rs.length;
+    const pct = ev === total ? Math.round(si / total * 1000) / 10 : null;
+    $('avance').textContent = `${ev} de ${total} conceptos evaluados`;
+    $('btnTodos').hidden = ev === total;
+    $('resumen').innerHTML =
+      `<div><b>${ev}/${total}</b><span>Evaluados</span></div>` +
+      `<div><b>${si}</b><span>Cumplen</span></div>` +
+      `<div class="${no ? 'malo' : ''}"><b>${no}</b><span>No cumplen</span></div>` +
+      `<div class="${pct !== null && pct < 100 ? 'malo' : ''}"><b>${pct === null ? '—' : pct + ' %'}</b><span>% de cumplimiento</span></div>`;
+  }
+  function pintarTurnoInfo() {
+    const el = $('turnoInfo');
+    el.className = 'turno-info';
+    if (!DIA || DIA.fecha !== estado.fecha || !estado.turno) { el.textContent = ''; return; }
+    const delTurno = DIA.revisiones.filter(r => String(r.turno) === String(estado.turno));
+    const n = delTurno.length;
+    const horas = delTurno.map(r => r.hora).sort().join(', ');
+    if (n >= POR_TURNO) {
+      el.className = 'turno-info lleno';
+      el.innerHTML = `El turno ${esc(estado.turno)} de este día ya tiene sus ${POR_TURNO} revisiones (${esc(horas)} h). Revisa el turno o la fecha.`;
+    } else {
+      el.innerHTML = `Esta será la revisión <b>${n + 1} de ${POR_TURNO}</b> del turno ${esc(estado.turno)}` + (n ? ` · ya registradas: ${esc(horas)} h` : '') + '.';
+    }
+  }
+  function renderTodo() {
+    ['fecha', 'hora'].forEach(id => { $(id).value = estado[id] || ''; });
+    pintarSeg($('segTurno'), String(estado.turno));
+    renderConceptos();
+    pintarTurnoInfo();
+  }
+  function guardarTodo() { B.guardar(estado); }
+
+  // ---------- eventos: datos ----------
+  $('fecha').addEventListener('input', e => {
+    estado.fecha = e.target.value; e.target.classList.remove('invalid'); guardarTodo();
+    if (estado.fecha) { $('fechaLista').value = estado.fecha; cargarLista(estado.fecha); }
+  });
+  $('hora').addEventListener('input', e => {
+    estado.hora = e.target.value; e.target.classList.remove('invalid');
+    if (!estado.turnoManual) { estado.turno = turnoDe(estado.hora); pintarSeg($('segTurno'), String(estado.turno)); }
+    pintarTurnoInfo(); guardarTodo();
+  });
+  $('segTurno').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    estado.turno = b.dataset.v; estado.turnoManual = true;
+    pintarSeg($('segTurno'), estado.turno);
+    $('segTurno').classList.remove('invalid');
+    pintarTurnoInfo(); guardarTodo();
+  });
+
+  // ---------- eventos: conceptos ----------
+  $('conceptos').addEventListener('click', e => {
+    const card = e.target.closest('.conc'); if (!card) return;
+    const i = +card.dataset.i;
+    const op = e.target.closest('.seg button');
+    if (op) {
+      const x = estado.resultados[i];
+      x.r = op.dataset.v;
+      card.classList.remove('invalid');
+      renderConcepto(i); actualizarResumen(); guardarTodo();
+      if (x.r === 'No cumple') {
+        const acc = card.querySelector('[data-acc]');
+        if (acc && !x.accion) acc.focus();
+      }
+      return;
+    }
+    if (e.target.closest('[data-cam]')) { if (nFotos(i) < MAX_FOTOS) { fotoDe = i; $('inCamara').click(); } return; }
+    if (e.target.closest('[data-gal]')) { fotoDe = i; $('inFotos').click(); return; }
+    const del = e.target.closest('[data-fdel]');
+    if (del) {
+      fotos[i].splice(+del.dataset.fdel, 1);
+      if (!fotos[i].length) delete fotos[i];
+      renderConcepto(i); guardarFotos();
+    }
+  });
+  $('conceptos').addEventListener('input', e => {
+    if (!e.target.hasAttribute('data-acc')) return;
+    const card = e.target.closest('.conc');
+    estado.resultados[+card.dataset.i].accion = e.target.value;
+    e.target.classList.remove('invalid'); card.classList.remove('invalid');
+    guardarTodo();
+  });
+  async function agregarFotos(e) {
+    const i = fotoDe;
+    const archivos = [...e.target.files];
+    e.target.value = '';
+    if (i < 0 || !archivos.length) return;
+    const lista = fotos[i] || (fotos[i] = []);
+    for (const f of archivos.slice(0, MAX_FOTOS - lista.length)) {
+      try { lista.push(await Evidencias.comprimir(f)); }
+      catch (err) { mensaje('err', esc(err.message)); }
+    }
+    if (!lista.length) delete fotos[i];
+    renderConcepto(i); guardarFotos();
+    document.querySelector(`.conc[data-i="${i}"]`).classList.remove('invalid');
+  }
+  $('inCamara').addEventListener('change', agregarFotos);
+  $('inFotos').addEventListener('change', agregarFotos);
+
+  $('btnTodos').addEventListener('click', () => {
+    estado.resultados.forEach(x => { if (!x.r) x.r = 'Cumple'; });
+    renderConceptos(); guardarTodo();
+  });
+  $('btnDescartar').addEventListener('click', e => {
+    dosToques(e.currentTarget, 'Toca otra vez para borrar todo lo capturado', () => {
+      estado = nuevoEstado(); fotos = {};
+      B.borrar(); guardarFotos(); renderTodo(); mensaje('', '');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  // ---------- validación y guardado ----------
+  function validar() {
+    document.querySelectorAll('.invalid').forEach(x => x.classList.remove('invalid'));
+    const errs = [];
+    if (!estado.fecha) { $('fecha').classList.add('invalid'); errs.push('fecha'); }
+    if (!/^\d{2}:\d{2}$/.test(estado.hora || '')) { $('hora').classList.add('invalid'); errs.push('hora'); }
+    if (!estado.turno) { $('segTurno').classList.add('invalid'); errs.push('turno'); }
+    const sinMarcar = [], sinFoto = [], sinAccion = [];
+    estado.resultados.forEach((x, i) => {
+      const card = document.querySelector(`.conc[data-i="${i}"]`);
+      if (!x.r) { sinMarcar.push(i + 1); card.classList.add('invalid'); return; }
+      if (x.r !== 'No cumple') return;
+      if (!nFotos(i)) { sinFoto.push(i + 1); card.classList.add('invalid'); }
+      if (ACCION_OBLIGATORIA && !String(x.accion).trim()) {
+        sinAccion.push(i + 1); card.classList.add('invalid');
+        const acc = card.querySelector('[data-acc]'); if (acc) acc.classList.add('invalid');
+      }
+    });
+    if (sinMarcar.length) errs.push('evaluar los conceptos ' + sinMarcar.join(', '));
+    if (sinFoto.length) errs.push('foto de los conceptos que no cumplen (' + sinFoto.join(', ') + ')');
+    if (sinAccion.length) errs.push('acción correctiva de los conceptos ' + sinAccion.join(', '));
+    return errs;
+  }
+  function boton(texto, deshabilitado) { const b = $('btnGuardar'); b.textContent = texto; b.disabled = deshabilitado; }
+  function progresoFotos(i, n) { boton(`Subiendo foto ${i + 1} de ${n}…`, true); }
+
+  function listaFotos() {
+    const out = [];
+    estado.resultados.forEach((x, i) => (fotos[i] || []).forEach(data => {
+      out.push({
+        num: out.length + 1,
+        desc: `C${String(i + 1).padStart(2, '0')} ${x.r === 'No cumple' ? 'NO CUMPLE' : 'Cumple'} ${CONCEPTOS[i]}`.slice(0, 120),
+        data
+      });
+    }));
+    return out;
+  }
+
+  $('btnGuardar').addEventListener('click', async () => {
+    if (guardando) return;
+    const errs = validar();
+    if (errs.length) {
+      mensaje('err', 'Falta: ' + esc(errs.join('; ')) + '.');
+      const p = document.querySelector('.invalid');
+      if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    guardando = true;
+    boton('Guardando y generando PDF…', true);
+    mensaje('', '');
+    const datos = {
+      clave: estado.clave, fecha: estado.fecha, hora: estado.hora, turno: estado.turno,
+      resultados: estado.resultados.map((x, i) => ({ c: CONCEPTOS[i], r: x.r, accion: x.r === 'No cumple' ? x.accion : '', fotos: nFotos(i) }))
+    };
+    const lista = listaFotos();
+    const etiquetaCola = `FOR-CAL-001 · BPM · ${estado.fecha} · Turno ${estado.turno} · ${estado.hora} h`;
+    let r;
+    try {
+      // Si no hay internet, la revisión y sus fotos se guardan en la tableta y se envían después
+      const g = await guardarConRespaldo({ formato: F, etiqueta: etiquetaCola, fn: 'f001_guardar', args: [datos], fotos: lista });
+      if (g.encolado) {
+        estado = nuevoEstado(); fotos = {}; B.borrar(); guardarFotos(); renderTodo();
+        guardando = false; boton(TEXTO_BOTON, false); mensaje('ok', MSG_ENCOLADO);
+        return;
+      }
+      r = g.r;
+    } catch (err) {
+      guardando = false; boton(TEXTO_BOTON, false);
+      mensaje('err', 'Sin conexión con el servidor (' + esc(err && err.message) + '). Tu captura sigue aquí; intenta de nuevo.');
+      return;
+    }
+    if (!r || !r.ok) {
+      guardando = false; boton(TEXTO_BOTON, false);
+      mensaje('err', esc((r && r.mensaje) || 'No se pudo guardar.'));
+      return;
+    }
+    r.fecha = estado.fecha;
+    estado = nuevoEstado(); fotos = {}; B.borrar(); guardarFotos(); renderTodo();
+    const ev = lista.length ? await Evidencias.subir(F, r.id, lista, 0, '', progresoFotos, { etiqueta: etiquetaCola }) : null;
+    finalizar(r, ev);
+  });
+
+  function finalizar(r, ev) {
+    guardando = false;
+    boton(TEXTO_BOTON, false);
+    ultimoR = r;
+    let html = esc(r.mensaje) + ` Cumplimiento: <b>${esc(r.pct)} %</b>`;
+    if (r.noCumplen) html += ` · ${r.noCumplen} concepto(s) no cumplen.`;
+    html += r.pdfUrl
+      ? `<br><a href="${esc(r.pdfUrl)}" target="_blank" rel="noopener">Abrir PDF del día</a>`
+      : `<br>El PDF no se generó (${esc(r.pdfError || 'error desconocido')}). Puedes generarlo desde "Revisiones del día".`;
+    html += htmlEvidencias(ev);
+    mensaje(ev && ev.error ? 'err' : 'ok', html);
+    $('fechaLista').value = r.fecha;
+    cargarLista(r.fecha);
+  }
+  $('msg').addEventListener('click', async e => {
+    if (e.target.id !== 'btnReintentarFotos' || guardando || !Evidencias.pendiente) return;
+    guardando = true;
+    finalizar(ultimoR, await Evidencias.reintentar(progresoFotos));
+  });
+
+  // ---------- revisiones del día ----------
+  function pctTxt(p) { const v = Math.round(Number(p) * 10) / 10; return v + ' %'; }
+  async function cargarLista(fecha) {
+    $('lista').innerHTML = '<p class="vacio">Cargando…</p>';
+    $('pdfDia').innerHTML = '';
+    let d;
+    try { d = await llamar('f001_listar', fecha); }
+    catch (e) { $('lista').innerHTML = `<p class="vacio">No se pudo cargar la lista: ${esc(e.message)}</p>`; return; }
+    const arr = (d && d.revisiones) || [];
+    if (d && d.porTurnoMax) POR_TURNO = d.porTurnoMax;
+    DIA = { fecha, revisiones: arr };
+    pintarTurnoInfo();
+    $('pdfDia').innerHTML = arr.length
+      ? (d.pdf ? `<a class="btn" href="${esc(d.pdf)}" target="_blank" rel="noopener">Ver PDF del día</a> ` : '') +
+        `<button type="button" class="btn" id="btnRegen">${d.pdf ? 'Regenerar PDF' : 'Generar PDF'}</button>` +
+        `<small style="align-self:center;color:var(--muted)">${d.revisado ? '✔ Día revisado por el jefe de departamento' : '⏳ Día pendiente de revisión'}</small>`
+      : '';
+    if (!arr.length) { $('lista').innerHTML = '<p class="vacio">No hay revisiones registradas este día.</p>'; return; }
+    let html = '';
+    for (let t = 1; t <= 3; t++) {
+      const del = arr.filter(r => r.turno === t);
+      html += `<h3>Turno ${t} <small>${del.length} de ${POR_TURNO} revisiones</small></h3>`;
+      html += del.length ? del.map(r => `
+        <div class="item">
+          <div class="txt">
+            <b>${esc(r.hora)} h · ${pctTxt(r.pct)} de cumplimiento</b>
+            <small>${r.cumplen} cumplen · ${r.noCumplen} no cumplen${r.fotos ? ` · ${r.fotos} foto(s)` : ''}${r.capturadoPor ? ' · ' + esc(r.capturadoPor) : ''}</small>
+            ${r.fallas.map(f => `<div class="falla">✗ ${f.n}. ${esc(f.c)} <span>→ ${esc(f.accion || 'sin acción')}</span></div>`).join('')}
+          </div>
+          ${r.carpetaFotos ? `<a class="btn" href="${esc(r.carpetaFotos)}" target="_blank" rel="noopener">Ver fotos</a>` : ''}
+          <button type="button" class="btn anular" data-anular="${esc(r.id)}">Anular</button>
+        </div>`).join('') : '<p class="vacio">Sin revisiones.</p>';
+    }
+    $('lista').innerHTML = html;
+  }
+  $('fechaLista').addEventListener('change', e => { if (e.target.value) cargarLista(e.target.value); });
+  $('pdfDia').addEventListener('click', async e => {
+    const b = e.target.closest('#btnRegen');
+    if (!b || b.disabled) return;
+    b.disabled = true; b.textContent = 'Generando…';
+    try {
+      const r = await llamar('f001_regenerarPdf', $('fechaLista').value);
+      if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudo generar el PDF.');
+      cargarLista($('fechaLista').value);
+    } catch (err) {
+      b.disabled = false; b.textContent = 'Reintentar'; mensaje('err', esc(err.message));
+    }
+  });
+  $('lista').addEventListener('click', e => {
+    const b = e.target.closest('[data-anular]');
+    if (!b || b.disabled) return;
+    dosToques(b, '¿Anular? Toca otra vez', async () => {
+      b.disabled = true; b.textContent = 'Anulando…';
+      try {
+        const r = await llamar('f001_anular', b.dataset.anular);
+        if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudo anular.');
+        mensaje('ok', esc(r.mensaje) + ' Ya no cuenta ni sale en el PDF (queda registrada en la hoja como anulada).');
+        cargarLista($('fechaLista').value);
+      } catch (err) {
+        b.disabled = false; b.textContent = 'Anular'; mensaje('err', esc(err.message || err));
+      }
+    });
+  });
+
+  // ---------- inicio ----------
+  async function cargarCatalogos() {
+    try {
+      const c = await llamar('f001_inicio');
+      if (!c) return;
+      ACCION_OBLIGATORIA = c.accionObligatoria !== false;
+      MAX_FOTOS = c.maxFotos || MAX_FOTOS;
+      POR_TURNO = c.porTurno || POR_TURNO;
+      if (Array.isArray(c.conceptos) && c.conceptos.length && c.conceptos.join('|') !== CONCEPTOS.join('|')) {
+        CONCEPTOS = c.conceptos;
+        alinearConceptos();
+        guardarTodo(); guardarFotos();
+      }
+      renderConceptos();
+    } catch (e) {}
+  }
+
+  const borrador = B.cargar();
+  estado = borrador && Array.isArray(borrador.resultados) ? borrador : nuevoEstado();
+  fotos = borrador ? cargarFotos(estado.clave) : {};
+  alinearConceptos();
+  renderTodo();
+  if (borrador && tieneDatos(borrador)) mensaje('ok', 'Se recuperó una captura que no se había guardado.');
+  $('fechaLista').value = estado.fecha || hoyISO();
+  cargarLista($('fechaLista').value);
+  cargarCatalogos();
+</script>
+</body>
+</html>

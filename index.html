@@ -177,6 +177,7 @@
 
   <p class="nota" style="margin:4px 2px 14px">Funciona sin internet: lo que guardes se queda en la tableta y se envía solo cuando regrese la conexión.</p>
   <div class="formatos">
+    <a class="formato" href="f001.html"><span class="ico">🧤</span><span><span class="cod">FOR-CAL-001</span><b>Registro de BPM's</b><small>Buenas prácticas de manufactura · 3 por turno</small></span></a>
     <a class="formato" href="f002.html"><span class="ico">🐟</span><span><span class="cod">FOR-CAL-002</span><b>Monitoreo de equipos de corte y eviscerado</b><small>Muestreos de 20 piezas por lote</small></span></a>
     <a class="formato" href="f021.html"><span class="ico">🥩</span><span><span class="cod">FOR-CAL-021</span><b>Monitoreo de temperatura de cárnicos</b><small>Recepción de cárnicos</small></span></a>
     <a class="formato" href="f007.html"><span class="ico">🧂</span><span><span class="cod">FOR-CAL-007</span><b>% de humedad de sales</b><small>Muestreo de humedad de sal</small></span></a>
@@ -426,7 +427,7 @@
       const r = await FC.api('api_ping', []);
       msg('ok', '✔ Conexión correcta con el servidor (' + r.hora + '). Ya puedes capturar.');
       // Descarga los catálogos de todos los formatos para tenerlos sin internet
-      ['f002_inicio', 'f007_inicio', 'f021_inicio', 'f029_inicio', 'f030_inicio', 'f031_inicio', 'fpes_configuracion']
+      ['f001_inicio', 'f002_inicio', 'f007_inicio', 'f021_inicio', 'f029_inicio', 'f030_inicio', 'f031_inicio', 'fpes_configuracion']
         .forEach(fn => FC.api(fn, []).catch(() => {}));
       setTimeout(() => { $('cardConfig').hidden = true; }, 2500);
     } catch (e) {
@@ -438,7 +439,7 @@
 
   // Al abrir con internet, actualiza los catálogos para tenerlos sin conexión
   if (FC.configurado() && navigator.onLine) {
-    ['f002_inicio', 'f007_inicio', 'f021_inicio', 'f029_inicio', 'f030_inicio', 'f031_inicio', 'fpes_configuracion']
+    ['f001_inicio', 'f002_inicio', 'f007_inicio', 'f021_inicio', 'f029_inicio', 'f030_inicio', 'f031_inicio', 'fpes_configuracion']
       .forEach(fn => FC.api(fn, []).catch(() => {}));
   }
 

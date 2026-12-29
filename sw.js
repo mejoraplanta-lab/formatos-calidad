@@ -1,9 +1,10 @@
 // Service worker: guarda la app en la tableta para que abra sin internet.
 // Cada vez que se publiquen cambios, sube la VERSION para que las tabletas tomen lo nuevo.
-const VERSION = 'formatos-calidad-v1';
+const VERSION = 'formatos-calidad-v2';
 const ARCHIVOS = [
   "./",
   "./index.html",
+  "./f001.html",
   "./f002.html",
   "./f007.html",
   "./f021.html",
