@@ -717,6 +717,7 @@
   const TEXTO_BOTON = 'Guardar y actualizar PDF del día';
   const B = Borrador('forcal007_borrador_v1');
   let LIMITE = 8;
+  Evidencias.max = 30;         // en sal se permiten hasta 30 fotos por recepción
   let estado, guardando = false, ultimoR = null;
 
   const tipoSal = ListaConNuevo('tipoSel', 'tipoNuevo', '+ Agregar tipo de sal nuevo…',
